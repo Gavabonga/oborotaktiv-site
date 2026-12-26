@@ -471,3 +471,11 @@ img, svg { display: block; }
 @media (max-width: 560px) {
   .brand-logo { width: 140px; max-height: 32px; }
 }
+
+/* Materials */
+.material-card { display: flex; flex-direction: column; align-items: flex-start; }
+.material-card h2, .material-card h3 { margin-bottom: 8px; }
+.material-details { width: 100%; margin-top: auto; }
+.material-details summary { cursor: pointer; list-style: none; }
+.material-details summary::-webkit-details-marker { display: none; }
+.material-content { color: var(--muted); line-height: 1.7; overflow-wrap: anywhere; }

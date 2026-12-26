@@ -69,6 +69,17 @@ const icons = {
 };
 const icon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.box}</svg>`;
 
+const LOCATION_CITIES = ['Рыбинск', 'Ярославль', 'Ростов', 'Углич', 'Тутаев', 'Переславль-Залесский', 'Данилов', 'Пошехонье', 'Любим'];
+
+const MATERIALS = [
+  { id: 'm1', kind: 'article', category: 'Аренда', title: 'Как подготовить оборудование к аренде', description: 'Проверьте состояние, комплектацию и документы перед передачей техники.', content: '1. Проверьте техническое состояние и работу оборудования.\n2. Сверьте комплектацию с описанием в объявлении.\n3. Сфотографируйте оборудование и документы.\n4. Зафиксируйте дату, время и условия передачи в акте.' },
+  { id: 'm2', kind: 'article', category: 'Безопасность', title: 'Как проверить состояние оборудования', description: 'Практический список проверки перед продажей или арендой.', content: 'Осмотрите корпус, крепления и подключаемые узлы.\nПроверьте работу оборудования вхолостую.\nУбедитесь, что документы и паспорт техники совпадают с характеристиками.\nОбсудите неисправности до подписания договора.' },
+  { id: 'm3', kind: 'article', category: 'Сделки', title: 'Чек-лист приёма-передачи', description: 'Минимальный набор действий для фиксации передачи техники.', content: 'Укажите стороны сделки и оборудование.\nЗафиксируйте дату и место передачи.\nОпишите состояние и комплектацию.\nПодпишите акт обеими сторонами.\nСохраните фотографии и документы.' },
+  { id: 'm4', kind: 'document', category: 'Шаблоны', title: 'Договор купли-продажи', description: 'Базовый текстовый шаблон для заполнения реквизитов сторон.', format: 'TXT', content: 'ДОГОВОР КУПЛИ-ПРОДАЖИ ОБОРУДОВАНИЯ\n\nПродавец: ______________________________\nПокупатель: _____________________________\nОборудование: __________________________\nЦена: ___________________________________\nДата передачи: __________________________\n\nПодписи сторон: _________________________\n\nШаблон для заполнения. Перед использованием проверьте юридические требования.' },
+  { id: 'm5', kind: 'document', category: 'Шаблоны', title: 'Акт приёма-передачи', description: 'Шаблон фиксации состояния и комплектации оборудования.', format: 'TXT', content: 'АКТ ПРИЁМА-ПЕРЕДАЧИ ОБОРУДОВАНИЯ\n\nСторона 1: _____________________________\nСторона 2: _____________________________\nОборудование: __________________________\nСостояние: ______________________________\nКомплектация: ___________________________\nДата и место: ___________________________\n\nПодписи: _______________________________\n\nШаблон для заполнения.' },
+  { id: 'm6', kind: 'document', category: 'Финаудит', title: 'Чек-лист финаудита', description: 'CSV для открытия в Excel: параметры и контакт для проверки.', format: 'CSV', content: 'Поле;Значение\nМесто установки;\nГабариты;\nМощность;\nКонтактное лицо;\nEmail;\nТелефон;\nСсылки на документы;' },
+];
+
 function defaultDB() {
   const start = addDays(-20);
   const end = addDays(340);
@@ -86,12 +97,12 @@ function defaultDB() {
     ],
     listings: [
       { id: 'l1', ownerId: 'u_company', type: 'rent', category: 'Строительная техника', subcategory: 'Экскаваторы', title: 'Экскаватор CAT 320', description: 'Работоспособный экскаватор после планового обслуживания. Готов к аренде, есть документация и инструктаж по эксплуатации.', condition: 'Б/у', specs: { manufacturer: 'CAT', year: '2018', power: '150 л.с.', weight: '20 т', dimensions: '8000 × 2500 × 3000 мм' }, price: 45000, rentPeriod: 'мес.', deposit: 50000, location: 'Рыбинск', delivery: true, photoCount: 6, video: false, instruction: true, docs: true, status: 'active', createdAt: addDays(-4) },
-      { id: 'l2', ownerId: 'u_company2', type: 'sale', category: 'Металлообрабатывающие станки', subcategory: 'Токарные станки', title: 'Токарный станок 16К20', description: 'Токарный станок в рабочем состоянии. Подходит для серийной и единичной обработки металла.', condition: 'Б/у', specs: { manufacturer: 'Станкостроительный завод', year: '2015', power: '7,5 кВт', dimensions: '2200 × 1100 × 1500 мм', cnc: 'Нет' }, price: 380000, location: 'Рыбинск', delivery: true, photoCount: 4, video: false, instruction: false, docs: true, status: 'active', createdAt: addDays(-7) },
-      { id: 'l3', ownerId: 'u_company3', type: 'sale', category: 'Энергетическое оборудование', subcategory: 'Генераторы', title: 'Дизельный генератор 100 кВт', description: 'Новый генератор с гарантией и паспортом. Можно организовать доставку через партнёра платформы.', condition: 'Новое', specs: { manufacturer: 'FG Wilson', year: '2020', power: '100 кВт', voltage: '400 В', fuel: 'Дизель' }, price: 620000, location: 'Рыбинск', delivery: true, photoCount: 5, video: true, instruction: true, docs: true, status: 'active', createdAt: addDays(-2) },
+      { id: 'l2', ownerId: 'u_company2', type: 'sale', category: 'Металлообрабатывающие станки', subcategory: 'Токарные станки', title: 'Токарный станок 16К20', description: 'Токарный станок в рабочем состоянии. Подходит для серийной и единичной обработки металла.', condition: 'Б/у', specs: { manufacturer: 'Станкостроительный завод', year: '2015', power: '7,5 кВт', dimensions: '2200 × 1100 × 1500 мм', cnc: 'Нет' }, price: 380000, location: 'Ярославль', delivery: true, photoCount: 4, video: false, instruction: false, docs: true, status: 'active', createdAt: addDays(-7) },
+      { id: 'l3', ownerId: 'u_company3', type: 'sale', category: 'Энергетическое оборудование', subcategory: 'Генераторы', title: 'Дизельный генератор 100 кВт', description: 'Новый генератор с гарантией и паспортом. Можно организовать доставку через партнёра платформы.', condition: 'Новое', specs: { manufacturer: 'FG Wilson', year: '2020', power: '100 кВт', voltage: '400 В', fuel: 'Дизель' }, price: 620000, location: 'Углич', delivery: true, photoCount: 5, video: true, instruction: true, docs: true, status: 'active', createdAt: addDays(-2) },
       { id: 'l4', ownerId: 'u_company', type: 'rent', category: 'Энергетическое оборудование', subcategory: 'Компрессоры', title: 'Винтовой компрессор 11 кВт', description: 'Компрессор для производственных задач. Аренда по дням, возможен инструктаж перед запуском.', condition: 'Б/у', specs: { manufacturer: 'Atlas Copco', year: '2019', power: '11 кВт', pressure: '8 бар' }, price: 12000, rentPeriod: 'день', deposit: 20000, location: 'Рыбинск', delivery: false, photoCount: 3, video: false, instruction: true, docs: false, status: 'active', createdAt: addDays(-10) },
       { id: 'l5', ownerId: 'u_company2', type: 'sale', category: 'Складское / Логистическое', subcategory: 'Погрузчики', title: 'Вилочный погрузчик Toyota 8FD', description: 'Погрузчик после диагностики. На модерации перед публикацией в каталоге.', condition: 'После ремонта', specs: { manufacturer: 'Toyota', year: '2017', power: '80 л.с.', weight: '4,5 т' }, price: 450000, location: 'Рыбинск', delivery: true, photoCount: 4, video: false, instruction: false, docs: true, status: 'pending', createdAt: today() },
       { id: 'l6', ownerId: 'u_company', type: 'rent', category: 'Деревообрабатывающее', subcategory: 'Пилорамы', title: 'Ленточная пилорама ЛП-80', description: 'Пилорама для аренды на срок от одного месяца. Есть чек-лист подготовки и инструктаж.', condition: 'Б/у', specs: { manufacturer: 'ЛП-80', year: '2021', power: '15 кВт', dimensions: '4200 × 1800 × 1600 мм' }, price: 28000, rentPeriod: 'мес.', deposit: 30000, location: 'Рыбинск', delivery: true, photoCount: 4, video: false, instruction: true, docs: true, status: 'active', createdAt: addDays(-1) },
-      { id: 'l7', ownerId: 'u_company3', type: 'sale', category: 'Сельскохозяйственное', subcategory: 'Тракторы', title: 'Трактор МТЗ-82.1', description: 'Трактор в хорошем состоянии, готов к продаже. Документы в порядке.', condition: 'Б/у', specs: { manufacturer: 'МТЗ', year: '2016', power: '81 л.с.', weight: '3,8 т' }, price: 550000, location: 'Рыбинск', delivery: true, photoCount: 5, video: false, instruction: false, docs: true, status: 'active', createdAt: addDays(-12) }
+      { id: 'l7', ownerId: 'u_company3', type: 'sale', category: 'Сельскохозяйственное', subcategory: 'Тракторы', title: 'Трактор МТЗ-82.1', description: 'Трактор в хорошем состоянии, готов к продаже. Документы в порядке.', condition: 'Б/у', specs: { manufacturer: 'МТЗ', year: '2016', power: '81 л.с.', weight: '3,8 т' }, price: 550000, location: 'Ростов', delivery: true, photoCount: 5, video: false, instruction: false, docs: true, status: 'active', createdAt: addDays(-12) }
     ],
     deals: [
       { id: 'd1', listingId: 'l1', sellerId: 'u_company', buyerId: 'u_buyer', type: 'rent', status: 'active', createdAt: start, rental: { start, end, amount: 45000, paymentDay: Number(nextPayment.slice(-2)), paymentStatus: 'pending', nextPayment }, messages: [
@@ -140,7 +151,7 @@ let db = (() => {
 let session = (() => {
   try { return JSON.parse(storageGet(SESSION_KEY)); } catch (error) { return null; }
 })();
-const defaultFilters = () => ({ q: '', type: 'all', category: '', condition: '', minPrice: '', maxPrice: '', sort: 'date' });
+const defaultFilters = () => ({ q: '', type: 'all', category: '', condition: '', location: '', minPrice: '', maxPrice: '', sort: 'date' });
 const ui = { filters: defaultFilters(), lastRoute: '' };
 
 const API_TOKEN_KEY = 'oborotaktiv_api_token';
@@ -273,6 +284,7 @@ function header() {
       <a href="#/catalog/sale">Продажа</a>
       <a href="#/catalog/rent">Аренда</a>
       <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Пакеты</a>
+      <a class="${route === 'materials' ? 'active' : ''}" href="#/materials">Материалы</a>
       ${user ? `<a class="${route === 'dashboard' && getRoute().segments[1] === 'deals' ? 'active' : ''}" href="#/dashboard/deals">Мои заказы</a>` : ''}
       <a href="#/jobs">Вакансии <span class="tiny muted">скоро</span></a>
       ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a>` : ''}
@@ -284,7 +296,7 @@ function footer() {
   const modeText = apiIsRemote ? 'Онлайн-платформа • данные backend' : apiEnabled ? 'Локальная интеграция API • демо-данные backend' : 'Демонстрационный прототип MVP';
   const resetButton = apiEnabled ? '' : '<button data-action="reset-demo">Сбросить демо-данные</button>';
   return `<footer class="site-footer"><div class="container"><div class="footer-inner">
-    <div><a class="logo brand-logo-link" href="#/home"><img class="brand-logo footer-brand-logo" src="assets/logo-transparent.png" alt="ОборотАКТИВ"></a><p class="footer-about">Платформа оборота производственных ресурсов. Первая версия — Рыбинск.</p></div>
+    <div><a class="logo brand-logo-link" href="#/home"><img class="brand-logo footer-brand-logo" src="assets/logo-transparent.png" alt="ОборотАКТИВ"></a><p class="footer-about">Платформа оборота производственных ресурсов. Рыбинск и города Ярославской области.</p></div>
     <div><div class="footer-title">Платформа</div><div class="footer-links"><a href="#/catalog">Каталог оборудования</a><a href="#/catalog/rent">Аренда</a><a href="#/packages">Пакеты услуг</a><a href="#/jobs">Вакансии и резюме</a></div></div>
     <div><div class="footer-title">Для компаний</div><div class="footer-links"><a href="#/publish">Разместить объявление</a><a href="#/auth">Личный кабинет</a><a href="#/packages">Базовый и Премиум</a><a href="#/auth">Стать партнёром</a></div></div>
   </div><div class="footer-bottom"><span>© 2026 ОборотАКТИВ • ${modeText}</span>${resetButton}</div></div></footer>`;
@@ -320,7 +332,7 @@ function homePage() {
     { name: 'Энергетическое оборудование', icon: 'money', text: 'Генераторы, компрессоры' },
     { name: 'Складское / Логистическое', icon: 'truck', text: 'Погрузчики и техника' },
   ];
-  return `<section class="hero"><div class="container hero-inner"><span class="hero-kicker">${icon('map', 14)} Рыбинск • первая версия платформы</span><h1>Промышленное оборудование<br><span>в одном месте</span></h1><p>Продажа и аренда техники для бизнеса. Верифицированные компании, безопасность сделок и сервисы партнёров.</p><form class="hero-search" data-form="home-search"><div class="search-field">${icon('search', 21)}<input name="q" placeholder="Например, экскаватор или генератор" aria-label="Поиск оборудования"></div><select name="type" aria-label="Тип сделки"><option value="all">Продажа и аренда</option><option value="sale">Продажа</option><option value="rent">Аренда</option></select><button class="btn btn-primary btn-lg" type="submit">Найти ${icon('arrow', 17)}</button></form><div class="hero-stats"><div class="hero-stat"><b>${active.length}</b><span>активных объявлений</span></div><div class="hero-stat"><b>${db.users.filter(user => user.role === 'company' && user.verified).length}</b><span>верифицированных компаний</span></div><div class="hero-stat"><b>4</b><span>ключевые категории</span></div></div><div class="hero-note">${icon('shield', 16)} Компании отображаются обезличенно до начала сделки</div></div></section>
+  return `<section class="hero"><div class="container hero-inner"><span class="hero-kicker">${icon('map', 14)} Ярославская область • продажа и аренда</span><h1>Промышленное оборудование<br><span>в одном месте</span></h1><p>Продажа и аренда техники для бизнеса. Верифицированные компании, безопасность сделок и сервисы партнёров.</p><form class="hero-search" data-form="home-search"><div class="search-field">${icon('search', 21)}<input name="q" placeholder="Например, экскаватор или генератор" aria-label="Поиск оборудования"></div><select name="type" aria-label="Тип сделки"><option value="all">Продажа и аренда</option><option value="sale">Продажа</option><option value="rent">Аренда</option></select><button class="btn btn-primary btn-lg" type="submit">Найти ${icon('arrow', 17)}</button></form><div class="hero-stats"><div class="hero-stat"><b>${active.length}</b><span>активных объявлений</span></div><div class="hero-stat"><b>${db.users.filter(user => user.role === 'company' && user.verified).length}</b><span>верифицированных компаний</span></div><div class="hero-stat"><b>4</b><span>ключевые категории</span></div></div><div class="hero-note">${icon('shield', 16)} Компании отображаются обезличенно до начала сделки</div></div></section>
   <div class="container page">
     <section class="section"><div class="section-head"><div><h2>Популярные категории</h2><p>Оборудование для производства и строительства</p></div><a class="btn btn-ghost btn-sm" href="#/catalog">Весь каталог ${icon('arrow', 15)}</a></div><div class="category-grid">${categories.map(category => { const count = active.filter(listing => listing.category === category.name).length; return `<a class="category-card" href="#/catalog" data-action="category-filter" data-category="${esc(category.name)}"><div class="category-icon">${icon(category.icon, 22)}</div><b>${esc(category.name)}</b><span>${count ? `${count} объявлений` : 'Скоро пополнение'}</span></a>`; }).join('')}</div></section>
     <section class="section"><div class="section-head"><div><h2>Свежие объявления</h2><p>Актуальные предложения от верифицированных компаний</p></div><a class="btn btn-outline btn-sm" href="#/catalog">Смотреть все ${icon('arrow', 15)}</a></div><div class="listing-grid">${active.slice(0, 3).map(listingCard).join('')}</div></section>
@@ -330,6 +342,13 @@ function homePage() {
   </div>`;
 }
 
+function locationChoices() {
+  const existing = db.listings.map(listing => listing.location).filter(Boolean);
+  return [...new Set([...LOCATION_CITIES, ...existing])].sort((a, b) => a.localeCompare(b, 'ru'));
+}
+function locationOptions(selected = '') {
+  return `<option value="">Все города области</option>${locationChoices().map(location => `<option value="${esc(location)}" ${selected === location ? 'selected' : ''}>${esc(location)}</option>`).join('')}`;
+}
 function categoryOptions(selected = '') {
   const categories = [...new Set(db.listings.map(listing => listing.category))].sort();
   return `<option value="">Все категории</option>${categories.map(category => `<option value="${esc(category)}" ${selected === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}`;
@@ -343,6 +362,7 @@ function catalogPage(segments) {
   if (filters.type !== 'all') listings = listings.filter(listing => listing.type === filters.type);
   if (filters.category) listings = listings.filter(listing => listing.category === filters.category);
   if (filters.condition) listings = listings.filter(listing => listing.condition === filters.condition);
+  if (filters.location) listings = listings.filter(listing => String(listing.location || '').toLowerCase() === filters.location.toLowerCase());
   if (filters.minPrice !== '') listings = listings.filter(listing => Number(listing.price) >= Number(filters.minPrice));
   if (filters.maxPrice !== '') listings = listings.filter(listing => Number(listing.price) <= Number(filters.maxPrice));
   if (query) listings = listings.filter(listing => `${listing.title} ${listing.description} ${listing.category} ${listing.subcategory} ${listing.specs ? Object.values(listing.specs).join(' ') : ''}`.toLowerCase().includes(query));
@@ -355,12 +375,13 @@ function catalogPage(segments) {
       <div class="filter-group"><label for="filter-q">Поиск</label><input id="filter-q" name="q" value="${esc(filters.q)}" placeholder="Название или описание"></div>
       <div class="filter-group"><label for="filter-type">Тип сделки</label><select id="filter-type" name="type"><option value="all" ${filters.type === 'all' ? 'selected' : ''}>Продажа и аренда</option><option value="sale" ${filters.type === 'sale' ? 'selected' : ''}>Продажа</option><option value="rent" ${filters.type === 'rent' ? 'selected' : ''}>Аренда</option></select></div>
       <div class="filter-group"><label for="filter-category">Категория</label><select id="filter-category" name="category">${categoryOptions(filters.category)}</select></div>
+      <div class="filter-group"><label for="filter-location">Город</label><select id="filter-location" name="location">${locationOptions(filters.location)}</select></div>
       <div class="filter-group"><label for="filter-condition">Состояние</label><select id="filter-condition" name="condition"><option value="">Любое</option>${['Новое', 'Б/у', 'После ремонта'].map(value => `<option ${filters.condition === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>
       <div class="filter-group"><label>Цена, ₽</label><div class="price-inputs"><input name="minPrice" type="number" min="0" placeholder="от" value="${esc(filters.minPrice)}"><input name="maxPrice" type="number" min="0" placeholder="до" value="${esc(filters.maxPrice)}"></div></div>
       <div class="filter-group"><label for="filter-sort">Сортировка</label><select id="filter-sort" name="sort"><option value="date" ${filters.sort === 'date' ? 'selected' : ''}>По дате</option><option value="price-asc" ${filters.sort === 'price-asc' ? 'selected' : ''}>Цена: по возрастанию</option><option value="price-desc" ${filters.sort === 'price-desc' ? 'selected' : ''}>Цена: по убыванию</option></select></div>
       <button class="btn btn-primary btn-block" type="submit">Применить</button><button class="btn btn-ghost btn-block mt-1" type="button" data-action="reset-filters">Сбросить</button>
     </form></aside>
-    <section><div class="catalog-toolbar"><div><h1>${esc(title)}</h1><p>Найдено: ${listings.length} • География MVP: Рыбинск</p></div><span class="badge badge-green">${icon('shield', 13)} Верифицированные компании</span></div>${listings.length ? `<div class="catalog-list">${listings.map(listingCard).join('')}</div>` : emptyState('Ничего не найдено', 'Попробуйте изменить запрос или сбросить фильтры.', '<button class="btn btn-outline" data-action="reset-filters">Сбросить фильтры</button>')}</section>
+    <section><div class="catalog-toolbar"><div><h1>${esc(title)}</h1><p>Найдено: ${listings.length} • География: Ярославская область${filters.location ? ' • ' + esc(filters.location) : ''}</p></div><span class="badge badge-green">${icon('shield', 13)} Верифицированные компании</span></div>${listings.length ? `<div class="catalog-list">${listings.map(listingCard).join('')}</div>` : emptyState('Ничего не найдено', 'Попробуйте изменить запрос или сбросить фильтры.', '<button class="btn btn-outline" data-action="reset-filters">Сбросить фильтры</button>')}</section>
   </div></div></div>`;
 }
 
@@ -395,7 +416,7 @@ function publishPage() {
   const used = db.listings.filter(listing => listing.ownerId === user.id && ['active', 'pending'].includes(listing.status)).length;
   return `<div class="page"><div class="container" style="max-width:900px">${breadcrumb([{ label: 'Кабинет', href: '#/dashboard' }, { label: 'Новое объявление' }])}${pageHead('Новое объявление', `Пакет ${tariff.name} • использовано ${used} из ${tariff.listingsLimit}`)}<form class="card form-card" data-form="publish-listing">
     ${notice('info', apiEnabled ? 'Объявление будет отправлено в backend на модерацию. Загрузка фото пока демонстрационная.' : 'Это фронтенд-прототип. Объявление попадёт на модерацию; реальная публикация и оплата пакета требуют backend.')}
-    <div class="form-grid mt-2"><div class="field"><label for="publish-type">Тип сделки *</label><select id="publish-type" name="type" required><option value="sale">Продажа</option><option value="rent">Аренда</option></select></div><div class="field"><label for="publish-category">Категория *</label><select id="publish-category" name="category" required>${categoryOptions().replace('<option value="">Все категории</option>', '<option value="" disabled selected>Выберите категорию</option>')}</select></div><div class="field full"><label for="publish-subcategory">Подкатегория</label><input id="publish-subcategory" name="subcategory" placeholder="Например, экскаваторы"></div><div class="field full"><label for="publish-title">Название объявления *</label><input id="publish-title" name="title" required placeholder="Например, экскаватор CAT 320"></div><div class="field full"><label for="publish-description">Описание *</label><textarea id="publish-description" name="description" required placeholder="Опишите состояние, комплектацию и условия сделки"></textarea></div><div class="field"><label for="publish-condition">Состояние *</label><select id="publish-condition" name="condition" required><option>Новое</option><option>Б/у</option><option>После ремонта</option></select></div><div class="field"><label for="publish-price">Цена, ₽ *</label><input id="publish-price" name="price" type="number" min="0" required placeholder="450000"></div><div class="field"><label for="publish-period">Период аренды</label><select id="publish-period" name="rentPeriod"><option value="день">За день</option><option value="мес." selected>За месяц</option><option value="нед.">За неделю</option></select><span class="field-hint">Заполняется для аренды</span></div><div class="field"><label for="publish-deposit">Залог, ₽</label><input id="publish-deposit" name="deposit" type="number" min="0" placeholder="Необязательно"></div><div class="field"><label for="publish-manufacturer">Производитель</label><input id="publish-manufacturer" name="manufacturer" placeholder="Например, CAT"></div><div class="field"><label for="publish-year">Год выпуска</label><input id="publish-year" name="year" type="number" min="1900" max="2026" placeholder="2018"></div><div class="field"><label for="publish-power">Мощность</label><input id="publish-power" name="power" placeholder="150 л.с. / 11 кВт"></div><div class="field"><label for="publish-dimensions">Габариты</label><input id="publish-dimensions" name="dimensions" placeholder="Д × Ш × В, мм"></div><div class="field full"><label for="publish-location">Местоположение</label><input id="publish-location" name="location" value="Рыбинск" readonly><span class="field-hint">География MVP зафиксирована — Рыбинск</span></div><div class="field full"><label class="checkbox"><input type="checkbox" name="delivery"> Возможна доставка через партнёра</label></div><div class="field full"><label class="checkbox"><input type="checkbox" name="instruction"> Есть инструктаж по эксплуатации</label></div><div class="field full"><label class="checkbox"><input type="checkbox" name="docs"> Есть документация на оборудование</label></div><div class="field full"><label for="publish-photos">Фото оборудования *</label><input id="publish-photos" name="photos" type="file" accept="image/*" multiple><span class="field-hint">Минимум 3 фото. В прототипе используются демонстрационные иллюстрации.</span></div></div>
+    <div class="form-grid mt-2"><div class="field"><label for="publish-type">Тип сделки *</label><select id="publish-type" name="type" required><option value="sale">Продажа</option><option value="rent">Аренда</option></select></div><div class="field"><label for="publish-category">Категория *</label><select id="publish-category" name="category" required>${categoryOptions().replace('<option value="">Все категории</option>', '<option value="" disabled selected>Выберите категорию</option>')}</select></div><div class="field full"><label for="publish-subcategory">Подкатегория</label><input id="publish-subcategory" name="subcategory" placeholder="Например, экскаваторы"></div><div class="field full"><label for="publish-title">Название объявления *</label><input id="publish-title" name="title" required placeholder="Например, экскаватор CAT 320"></div><div class="field full"><label for="publish-description">Описание *</label><textarea id="publish-description" name="description" required placeholder="Опишите состояние, комплектацию и условия сделки"></textarea></div><div class="field"><label for="publish-condition">Состояние *</label><select id="publish-condition" name="condition" required><option>Новое</option><option>Б/у</option><option>После ремонта</option></select></div><div class="field"><label for="publish-price">Цена, ₽ *</label><input id="publish-price" name="price" type="number" min="0" required placeholder="450000"></div><div class="field"><label for="publish-period">Период аренды</label><select id="publish-period" name="rentPeriod"><option value="день">За день</option><option value="мес." selected>За месяц</option><option value="нед.">За неделю</option></select><span class="field-hint">Заполняется для аренды</span></div><div class="field"><label for="publish-deposit">Залог, ₽</label><input id="publish-deposit" name="deposit" type="number" min="0" placeholder="Необязательно"></div><div class="field"><label for="publish-manufacturer">Производитель</label><input id="publish-manufacturer" name="manufacturer" placeholder="Например, CAT"></div><div class="field"><label for="publish-year">Год выпуска</label><input id="publish-year" name="year" type="number" min="1900" max="2026" placeholder="2018"></div><div class="field"><label for="publish-power">Мощность</label><input id="publish-power" name="power" placeholder="150 л.с. / 11 кВт"></div><div class="field"><label for="publish-dimensions">Габариты</label><input id="publish-dimensions" name="dimensions" placeholder="Д × Ш × В, мм"></div><div class="field full"><label for="publish-location">Город *</label><input id="publish-location" name="location" value="Рыбинск" list="publish-location-list" required><datalist id="publish-location-list">${locationChoices().map(location => `<option value="${esc(location)}"></option>`).join('')}</datalist><span class="field-hint">Выберите город Ярославской области или укажите другой город</span></div><div class="field full"><label class="checkbox"><input type="checkbox" name="delivery"> Возможна доставка через партнёра</label></div><div class="field full"><label class="checkbox"><input type="checkbox" name="instruction"> Есть инструктаж по эксплуатации</label></div><div class="field full"><label class="checkbox"><input type="checkbox" name="docs"> Есть документация на оборудование</label></div><div class="field full"><label for="publish-photos">Фото оборудования *</label><input id="publish-photos" name="photos" type="file" accept="image/*" multiple><span class="field-hint">Минимум 3 фото. В прототипе используются демонстрационные иллюстрации.</span></div></div>
     <div class="form-actions"><a class="btn btn-outline" href="#/dashboard">Отмена</a><button class="btn btn-primary" type="submit">Отправить на модерацию ${icon('arrow', 16)}</button></div>
   </form></div></div>`;
 }
@@ -557,6 +578,14 @@ function partnerPage() {
 function packagesPage() {
   return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Пакеты' }])}${pageHead('Пакеты услуг для компаний', 'Публикация в пределах пакета. Отдельной оплаты за размещение постов нет.')}${notice('info', apiEnabled ? 'Цены пока не фиксируются. Демо-активация через backend без реальной оплаты.' : 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div><div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
 }
+function materialsPage() {
+  const articles = MATERIALS.filter(item => item.kind === 'article');
+  const documents = MATERIALS.filter(item => item.kind === 'document');
+  const articleCard = item => `<article class="card card-pad material-card"><span class="tag">${esc(item.category)}</span><h2 class="mt-2">${esc(item.title)}</h2><p class="muted">${esc(item.description)}</p><details class="material-details"><summary class="btn btn-ghost btn-sm">Читать материал</summary><div class="material-content mt-2">${esc(item.content).replace(/\n/g, '<br>')}</div></details></article>`;
+  const documentCard = item => `<article class="card card-pad material-card"><span class="tag">${esc(item.category)} • ${esc(item.format)}</span><h3 class="mt-2">${esc(item.title)}</h3><p class="muted small">${esc(item.description)}</p><button class="btn btn-outline btn-sm mt-2" type="button" data-action="download-material" data-id="${esc(item.id)}">${icon('download', 15)} Скачать ${esc(item.format)}</button></article>`;
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Материалы' }])}${pageHead('Материалы', 'Статьи, инструкции и шаблоны для безопасных сделок')}${notice('info', 'Сейчас доступны текстовые шаблоны и CSV для Excel. Загрузка PDF и Excel-файлов будет добавлена отдельно.')}<section class="section"><div class="section-head"><div><h2>Статьи и инструкции</h2><p>Практические рекомендации перед сделкой</p></div></div><div class="grid-2">${articles.map(articleCard).join('')}</div></section><section class="section"><div class="section-head"><div><h2>Документы и шаблоны</h2><p>Скачайте и заполните нужный материал</p></div></div><div class="grid-3">${documents.map(documentCard).join('')}</div></section></div></div>`;
+}
+
 function jobsPage() {
   return `<div class="page"><div class="container">${pageHead('Вакансии и специалисты', 'Раздел второй очереди по ТЗ')}${emptyState('Раздел скоро появится', 'В первой версии платформы фокус на продаже и аренде промышленного оборудования. Вакансии и резюме будут добавлены во второй очереди.', '<a class="btn btn-primary" href="#/catalog">Перейти в каталог</a>')}</div></div>`;
 }
@@ -712,6 +741,7 @@ function render() {
   else if (route === 'admin') content = adminPage();
   else if (route === 'partner') content = partnerPage();
   else if (route === 'packages') content = packagesPage();
+  else if (route === 'materials') content = materialsPage();
   else if (route === 'jobs') content = jobsPage();
   else content = notFoundPage();
   $('#app').innerHTML = layout(content);
@@ -769,6 +799,21 @@ function advanceDeal(id) {
   saveDB();
   toast('Этап сделки обновлён');
   render();
+}
+function downloadMaterial(id) {
+  const material = MATERIALS.find(item => item.id === id);
+  if (!material) return toast('Материал не найден', 'error');
+  const isCsv = material.format === 'CSV';
+  const blob = new Blob([material.content], { type: isCsv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `material-${material.id}.${isCsv ? 'csv' : 'txt'}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  toast(`Материал ${material.format} скачан`);
 }
 function downloadContract(id) {
   const deal = getDeal(id);
@@ -909,7 +954,7 @@ async function handleApiSubmit(type, form, data) {
       const payload = {
         type: typeValue, category: String(data.get('category') || ''), subcategory: String(data.get('subcategory') || ''), title: String(data.get('title') || ''), description: String(data.get('description') || ''), condition: String(data.get('condition') || 'Б/у'),
         specs: { manufacturer: String(data.get('manufacturer') || ''), year: String(data.get('year') || ''), power: String(data.get('power') || ''), dimensions: String(data.get('dimensions') || '') },
-        price: Number(data.get('price') || 0), rentPeriod: typeValue === 'rent' ? String(data.get('rentPeriod') || 'мес.') : '', deposit: Number(data.get('deposit') || 0),
+        price: Number(data.get('price') || 0), rentPeriod: typeValue === 'rent' ? String(data.get('rentPeriod') || 'мес.') : '', deposit: Number(data.get('deposit') || 0), location: String(data.get('location') || 'Рыбинск').trim(),
         delivery: Boolean(data.get('delivery')), instruction: Boolean(data.get('instruction')), docs: Boolean(data.get('docs')),
       };
       await apiFetch('/listings', { method: 'POST', body: JSON.stringify(payload) });
@@ -971,6 +1016,7 @@ document.addEventListener('click', event => {
   else if (action === 'question-listing') startDeal(element.dataset.id, true);
   else if (action === 'choose-package') choosePackage(element.dataset.package);
   else if (action === 'advance-deal') advanceDeal(element.dataset.id);
+  else if (action === 'download-material') downloadMaterial(element.dataset.id);
   else if (action === 'download-contract') downloadContract(element.dataset.id);
   else if (action === 'open-partner-request') openPartnerRequest(element.dataset.id);
   else if (action === 'pay-rental') {
@@ -1028,7 +1074,7 @@ document.addEventListener('submit', event => {
     ui.filters.type = String(data.get('type') || 'all');
     navigate('/catalog');
   } else if (type === 'catalog-filters') {
-    ui.filters = { q: String(data.get('q') || ''), type: String(data.get('type') || 'all'), category: String(data.get('category') || ''), condition: String(data.get('condition') || ''), minPrice: String(data.get('minPrice') || ''), maxPrice: String(data.get('maxPrice') || ''), sort: String(data.get('sort') || 'date') };
+    ui.filters = { q: String(data.get('q') || ''), type: String(data.get('type') || 'all'), category: String(data.get('category') || ''), condition: String(data.get('condition') || ''), location: String(data.get('location') || ''), minPrice: String(data.get('minPrice') || ''), maxPrice: String(data.get('maxPrice') || ''), sort: String(data.get('sort') || 'date') };
     navigate('/catalog');
     render();
   } else if (type === 'demo-login') {
@@ -1053,7 +1099,7 @@ document.addEventListener('submit', event => {
     const fileInput = form.querySelector('input[type="file"]');
     const listing = {
       id: uid('l'), ownerId: user.id, type: typeValue, category: String(data.get('category') || ''), subcategory: String(data.get('subcategory') || ''), title: String(data.get('title') || '').trim(), description: String(data.get('description') || '').trim(), condition: String(data.get('condition') || 'Б/у'),
-      specs: { manufacturer: String(data.get('manufacturer') || ''), year: String(data.get('year') || ''), power: String(data.get('power') || ''), dimensions: String(data.get('dimensions') || '') }, price: Number(data.get('price') || 0), rentPeriod: typeValue === 'rent' ? String(data.get('rentPeriod') || 'мес.') : '', deposit: Number(data.get('deposit') || 0), location: 'Рыбинск', delivery: Boolean(data.get('delivery')), photoCount: Math.max(3, fileInput?.files?.length || 0), video: false, instruction: Boolean(data.get('instruction')), docs: Boolean(data.get('docs')), status: 'pending', createdAt: today()
+      specs: { manufacturer: String(data.get('manufacturer') || ''), year: String(data.get('year') || ''), power: String(data.get('power') || ''), dimensions: String(data.get('dimensions') || '') }, price: Number(data.get('price') || 0), rentPeriod: typeValue === 'rent' ? String(data.get('rentPeriod') || 'мес.') : '', deposit: Number(data.get('deposit') || 0), location: String(data.get('location') || 'Рыбинск').trim(), delivery: Boolean(data.get('delivery')), photoCount: Math.max(3, fileInput?.files?.length || 0), video: false, instruction: Boolean(data.get('instruction')), docs: Boolean(data.get('docs')), status: 'pending', createdAt: today()
     };
     db.listings.unshift(listing); saveDB(); toast('Объявление отправлено на модерацию'); navigate('/dashboard/listings');
   } else if (type === 'send-message') {
