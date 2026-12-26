@@ -426,7 +426,7 @@ function rentalReminder(deal) {
 function dashboardPage(subpage = 'overview') {
   const user = currentUser();
   if (!user) return authRequiredPage('Войдите, чтобы открыть личный кабинет.');
-  if (user.role === 'admin') return adminPage();
+  if (user.role === 'admin' && subpage !== 'deals') return adminPage();
   if (user.role === 'partner') return partnerPage();
   let content = '';
   if (subpage === 'listings') content = dashboardListings(user);
