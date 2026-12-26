@@ -127,6 +127,12 @@ img, svg { display: block; }
 .deal-layout .timeline > li > div { min-width: 0; }
 .deal-layout .spec-table td { overflow-wrap: anywhere; }
 .deal-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.order-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
+.order-nav button, .order-nav a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; color: #44546a; background: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.order-nav button:hover, .order-nav a:hover { border-color: var(--blue); color: var(--blue); }
+.deal-layout [id] { scroll-margin-top: 90px; }
+.request-comment { white-space: pre-line; overflow-wrap: anywhere; }
+.audit-fields { padding-top: 4px; }
 
 /* Hero */
 .hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(120deg, #102a45 0%, #173e61 58%, #1d5278 100%); }
@@ -420,6 +426,8 @@ img, svg { display: block; }
   .detail-body h1 { font-size: 24px; }
   .rental-info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rental-top { flex-direction: column; }
+  .order-nav { gap: 6px; }
+  .order-nav button, .order-nav a { padding: 7px 10px; font-size: 12px; }
   .deal-layout .card-pad { padding: 16px; }
   .deal-layout .admin-actions { align-items: stretch; }
   .deal-layout .admin-actions .btn { flex: 1 1 100%; }
