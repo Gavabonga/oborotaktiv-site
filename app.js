@@ -2,7 +2,8 @@
 
 /* =========================================================
    ОборотАКТИВ — статический фронтенд-прототип MVP
-   Данные хранятся в localStorage. Это не серверная часть.
+   По умолчанию данные хранятся в localStorage (GitHub Pages/demo).
+   Локальный preview может включить backend через относительный /api.
    ========================================================= */
 
 const DB_KEY = 'resource_platform_db_v1';
@@ -142,6 +143,15 @@ let session = (() => {
 const defaultFilters = () => ({ q: '', type: 'all', category: '', condition: '', minPrice: '', maxPrice: '', sort: 'date' });
 const ui = { filters: defaultFilters(), lastRoute: '' };
 
+const API_TOKEN_KEY = 'oborotaktiv_api_token';
+const apiConfig = window.OBOROTAKTIV_CONFIG || {};
+const apiUrl = String(apiConfig.apiUrl || '').replace(/\/+$/, '');
+const apiEnabled = Boolean(apiUrl);
+let apiToken = apiEnabled ? (storageGet(API_TOKEN_KEY) || '') : '';
+let apiDataLoaded = false;
+let apiLoading = false;
+if (apiEnabled && !apiToken) session = null;
+
 function saveDB() { storageSet(DB_KEY, JSON.stringify(db)); }
 function saveSession() { if (session) storageSet(SESSION_KEY, JSON.stringify(session)); else storageRemove(SESSION_KEY); }
 function getUser(id) { return db.users.find(user => user.id === id); }
@@ -259,11 +269,13 @@ function header() {
   </div></header>`;
 }
 function footer() {
+  const modeText = apiEnabled ? 'Локальная интеграция API • демо-данные backend' : 'Демонстрационный прототип MVP';
+  const resetButton = apiEnabled ? '' : '<button data-action="reset-demo">Сбросить демо-данные</button>';
   return `<footer class="site-footer"><div class="container"><div class="footer-inner">
     <div><a class="logo brand-logo-link" href="#/home"><img class="brand-logo footer-brand-logo" src="assets/logo-transparent.png" alt="ОборотАКТИВ"></a><p class="footer-about">Платформа оборота производственных ресурсов. Первая версия — Рыбинск.</p></div>
     <div><div class="footer-title">Платформа</div><div class="footer-links"><a href="#/catalog">Каталог оборудования</a><a href="#/catalog/rent">Аренда</a><a href="#/packages">Пакеты услуг</a><a href="#/jobs">Вакансии и резюме</a></div></div>
     <div><div class="footer-title">Для компаний</div><div class="footer-links"><a href="#/publish">Разместить объявление</a><a href="#/auth">Личный кабинет</a><a href="#/packages">Базовый и Премиум</a><a href="#/auth">Стать партнёром</a></div></div>
-  </div><div class="footer-bottom"><span>© 2026 ОборотАКТИВ • Демонстрационный прототип MVP</span><button data-action="reset-demo">Сбросить демо-данные</button></div></div></footer>`;
+  </div><div class="footer-bottom"><span>© 2026 ОборотАКТИВ • ${modeText}</span>${resetButton}</div></div></footer>`;
 }
 function layout(content) { return `${header()}<main>${content}</main>${footer()}`; }
 function pageHead(title, subtitle, actions = '') { return `<div class="page-head"><div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>${actions}</div>`; }
@@ -370,7 +382,7 @@ function publishPage() {
   const tariff = db.tariffs[user.package];
   const used = db.listings.filter(listing => listing.ownerId === user.id && ['active', 'pending'].includes(listing.status)).length;
   return `<div class="page"><div class="container" style="max-width:900px">${breadcrumb([{ label: 'Кабинет', href: '#/dashboard' }, { label: 'Новое объявление' }])}${pageHead('Новое объявление', `Пакет ${tariff.name} • использовано ${used} из ${tariff.listingsLimit}`)}<form class="card form-card" data-form="publish-listing">
-    ${notice('info', 'Это фронтенд-прототип. Объявление попадёт на модерацию; реальная публикация и оплата пакета требуют backend.')}
+    ${notice('info', apiEnabled ? 'Объявление будет отправлено в backend на модерацию. Загрузка фото пока демонстрационная.' : 'Это фронтенд-прототип. Объявление попадёт на модерацию; реальная публикация и оплата пакета требуют backend.')}
     <div class="form-grid mt-2"><div class="field"><label for="publish-type">Тип сделки *</label><select id="publish-type" name="type" required><option value="sale">Продажа</option><option value="rent">Аренда</option></select></div><div class="field"><label for="publish-category">Категория *</label><select id="publish-category" name="category" required>${categoryOptions().replace('<option value="">Все категории</option>', '<option value="" disabled selected>Выберите категорию</option>')}</select></div><div class="field full"><label for="publish-subcategory">Подкатегория</label><input id="publish-subcategory" name="subcategory" placeholder="Например, экскаваторы"></div><div class="field full"><label for="publish-title">Название объявления *</label><input id="publish-title" name="title" required placeholder="Например, экскаватор CAT 320"></div><div class="field full"><label for="publish-description">Описание *</label><textarea id="publish-description" name="description" required placeholder="Опишите состояние, комплектацию и условия сделки"></textarea></div><div class="field"><label for="publish-condition">Состояние *</label><select id="publish-condition" name="condition" required><option>Новое</option><option>Б/у</option><option>После ремонта</option></select></div><div class="field"><label for="publish-price">Цена, ₽ *</label><input id="publish-price" name="price" type="number" min="0" required placeholder="450000"></div><div class="field"><label for="publish-period">Период аренды</label><select id="publish-period" name="rentPeriod"><option value="день">За день</option><option value="мес." selected>За месяц</option><option value="нед.">За неделю</option></select><span class="field-hint">Заполняется для аренды</span></div><div class="field"><label for="publish-deposit">Залог, ₽</label><input id="publish-deposit" name="deposit" type="number" min="0" placeholder="Необязательно"></div><div class="field"><label for="publish-manufacturer">Производитель</label><input id="publish-manufacturer" name="manufacturer" placeholder="Например, CAT"></div><div class="field"><label for="publish-year">Год выпуска</label><input id="publish-year" name="year" type="number" min="1900" max="2026" placeholder="2018"></div><div class="field"><label for="publish-power">Мощность</label><input id="publish-power" name="power" placeholder="150 л.с. / 11 кВт"></div><div class="field"><label for="publish-dimensions">Габариты</label><input id="publish-dimensions" name="dimensions" placeholder="Д × Ш × В, мм"></div><div class="field full"><label for="publish-location">Местоположение</label><input id="publish-location" name="location" value="Рыбинск" readonly><span class="field-hint">География MVP зафиксирована — Рыбинск</span></div><div class="field full"><label class="checkbox"><input type="checkbox" name="delivery"> Возможна доставка через партнёра</label></div><div class="field full"><label class="checkbox"><input type="checkbox" name="instruction"> Есть инструктаж по эксплуатации</label></div><div class="field full"><label class="checkbox"><input type="checkbox" name="docs"> Есть документация на оборудование</label></div><div class="field full"><label for="publish-photos">Фото оборудования *</label><input id="publish-photos" name="photos" type="file" accept="image/*" multiple><span class="field-hint">Минимум 3 фото. В прототипе используются демонстрационные иллюстрации.</span></div></div>
     <div class="form-actions"><a class="btn btn-outline" href="#/dashboard">Отмена</a><button class="btn btn-primary" type="submit">Отправить на модерацию ${icon('arrow', 16)}</button></div>
   </form></div></div>`;
@@ -449,11 +461,11 @@ function dashboardPartners(user) {
   return `<div class="card data-card"><div class="data-card-head"><div><h2>Заявки партнёрам</h2><p class="small muted">Доставка, аудит, инструктаж и другие сервисы</p></div></div>${requests.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Услуга</th><th>Сделка</th><th>Статус</th><th>Создана</th></tr></thead><tbody>${requests.map(request => `<tr><td><span class="table-title">${esc(partnerServiceLabel(request.service))}</span></td><td>${esc(getListing(getDeal(request.dealId)?.listingId)?.title || request.dealId)}</td><td><span class="badge ${request.status === 'completed' ? 'badge-green' : request.status === 'new' ? 'badge-orange' : 'badge-blue'}">${esc(partnerStatusLabel(request.status))}</span></td><td>${formatDate(request.createdAt)}</td></tr>`).join('')}</tbody></table></div>` : emptyState('Заявок пока нет', 'Из карточки сделки можно запросить доставку, аудит или инструктаж.')}</div>`;
 }
 function dashboardPackages(user) {
-  return `<div>${notice('info', 'Это демо-активация без реальной оплаты. Цены пакетов пока не фиксируются.')} <div class="mt-2">${packageCards('dashboard')}</div><div class="card card-pad mt-2"><h3>Текущий пакет</h3><p class="muted">${esc(packageLabel(user))}</p><p class="small muted">Лимит активных объявлений: ${db.tariffs[user.package]?.listingsLimit || '—'}. Пакет привязан к компании.</p></div></div>`;
+  return `<div>${notice('info', apiEnabled ? 'Демо-активация пакета через backend без реальной оплаты. Цены пакетов пока не фиксируются.' : 'Это демо-активация без реальной оплаты. Цены пакетов пока не фиксируются.')} <div class="mt-2">${packageCards('dashboard')}</div><div class="card card-pad mt-2"><h3>Текущий пакет</h3><p class="muted">${esc(packageLabel(user))}</p><p class="small muted">Лимит активных объявлений: ${db.tariffs[user.package]?.listingsLimit || '—'}. Пакет привязан к компании.</p></div></div>`;
 }
 function dashboardPayments(user) {
   const payments = db.payments.filter(payment => payment.userId === user.id);
-  return `<div>${notice('warning', 'Реальные платежи в статическом прототипе не подключены. Ниже — демонстрационные операции.')}<div class="card data-card mt-2"><div class="data-card-head"><h2>История платежей</h2></div>${payments.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Операция</th><th>Дата</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>${payments.map(payment => `<tr><td><span class="table-title">Пакет ${esc(db.tariffs[payment.package]?.name || payment.package)}</span><span class="table-sub">Демо-операция</span></td><td>${formatDate(payment.createdAt)}</td><td>${payment.amount ? money(payment.amount) : 'ТБД'}</td><td><span class="badge badge-gray">Демо</span></td></tr>`).join('')}</tbody></table></div>` : emptyState('Платежей пока нет', 'После подключения платёжной системы здесь будет история операций.')}</div></div>`;
+  return `<div>${notice('warning', apiEnabled ? 'Реальные платежи не подключены. Ниже — демонстрационные операции backend.' : 'Реальные платежи в статическом прототипе не подключены. Ниже — демонстрационные операции.')}<div class="card data-card mt-2"><div class="data-card-head"><h2>История платежей</h2></div>${payments.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Операция</th><th>Дата</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>${payments.map(payment => `<tr><td><span class="table-title">Пакет ${esc(db.tariffs[payment.package]?.name || payment.package)}</span><span class="table-sub">Демо-операция</span></td><td>${formatDate(payment.createdAt)}</td><td>${payment.amount ? money(payment.amount) : 'ТБД'}</td><td><span class="badge badge-gray">Демо</span></td></tr>`).join('')}</tbody></table></div>` : emptyState('Платежей пока нет', 'После подключения платёжной системы здесь будет история операций.')}</div></div>`;
 }
 function dashboardDocuments(user) {
   const deals = userDeals(user);
@@ -498,7 +510,8 @@ function chatPage(id) {
 
 function authPage() {
   const user = currentUser();
-  if (user) return `<div class="page"><div class="container" style="max-width:760px">${pageHead('Профиль', 'Демонстрационный аккаунт')}<div class="card card-pad"><div class="company-block"><div class="avatar">${esc(initials(userName(user)))}</div><div><b>${esc(userName(user))}</b><p>${esc(roleLabel(user.role))} • ${esc(user.region || 'Рыбинск')}</p></div></div><div class="grid-2 mt-3"><div><span class="muted small">Верификация</span><div class="mt-1">${user.verified ? '<span class="badge badge-green">✓ Верифицирован</span>' : '<span class="badge badge-orange">На проверке</span>'}</div></div><div><span class="muted small">Пакет</span><div class="mt-1 strong">${esc(packageLabel(user))}</div></div></div><div class="admin-actions mt-3"><a class="btn btn-primary" href="#/${dashboardPath(user)}">Открыть кабинет</a><button class="btn btn-outline" data-action="logout">Выйти</button></div></div></div></div>`;
+  if (apiEnabled && !user) return apiAuthPage();
+  if (user) return `<div class="page"><div class="container" style="max-width:760px">${pageHead('Профиль', apiEnabled ? 'Аккаунт backend API' : 'Демонстрационный аккаунт')}<div class="card card-pad"><div class="company-block"><div class="avatar">${esc(initials(userName(user)))}</div><div><b>${esc(userName(user))}</b><p>${esc(roleLabel(user.role))} • ${esc(user.region || 'Рыбинск')}</p></div></div><div class="grid-2 mt-3"><div><span class="muted small">Верификация</span><div class="mt-1">${user.verified ? '<span class="badge badge-green">✓ Верифицирован</span>' : '<span class="badge badge-orange">На проверке</span>'}</div></div><div><span class="muted small">Пакет</span><div class="mt-1 strong">${esc(packageLabel(user))}</div></div></div><div class="admin-actions mt-3"><a class="btn btn-primary" href="#/${dashboardPath(user)}">Открыть кабинет</a><button class="btn btn-outline" data-action="logout">Выйти</button></div></div></div></div>`;
   const demoRoles = [
     ['u_company', 'company', 'Компания', 'Публикация и пакеты'],
     ['u_individual', 'individual', 'Физическое лицо', 'Отклики и аренда'],
@@ -514,10 +527,10 @@ function adminPage() {
   const pendingUsers = db.users.filter(item => item.role === 'company' && !item.verified);
   const pendingListings = db.listings.filter(listing => listing.status === 'pending');
   const partners = db.users.filter(item => item.role === 'partner');
-  return `<div class="page"><div class="container">${pageHead('Административная панель', 'Модерация, верификация, тарифы и отчёты', '<span class="badge badge-dark">Демо-админ</span>')}<div class="report-grid"><div class="card stat-card"><b>${db.users.length}</b><span>пользователей</span></div><div class="card stat-card"><b>${pendingListings.length}</b><span>на модерации</span></div><div class="card stat-card"><b>${db.deals.length}</b><span>сделок</span></div><div class="card stat-card"><b>${db.partnerRequests.length}</b><span>заявок партнёрам</span></div></div><div class="admin-grid">
+  return `<div class="page"><div class="container">${pageHead('Административная панель', 'Модерация, верификация, тарифы и отчёты', apiEnabled ? '<span class="badge badge-dark">API-админ</span>' : '<span class="badge badge-dark">Демо-админ</span>')}<div class="report-grid"><div class="card stat-card"><b>${db.users.length}</b><span>пользователей</span></div><div class="card stat-card"><b>${pendingListings.length}</b><span>на модерации</span></div><div class="card stat-card"><b>${db.deals.length}</b><span>сделок</span></div><div class="card stat-card"><b>${db.partnerRequests.length}</b><span>заявок партнёрам</span></div></div><div class="admin-grid">
     <section class="card admin-section"><div class="data-card-head"><div><h2>Верификация компаний</h2><p class="small muted">Проверка реквизитов и документов</p></div><span class="badge badge-orange">${pendingUsers.length} новых</span></div>${db.users.filter(item => item.role === 'company').map(item => `<div class="data-table-wrap"><table class="data-table"><tbody><tr><td><span class="table-title">${esc(item.legalName || item.name)}</span><span class="table-sub">${esc(item.display)} • ИНН ${esc(item.inn || '—')}</span></td><td>${item.verified ? '<span class="badge badge-green">Верифицирована</span>' : '<span class="badge badge-orange">На проверке</span>'}</td><td>${!item.verified ? `<button class="btn btn-sm btn-primary" data-action="verify-user" data-id="${esc(item.id)}">Подтвердить</button>` : ''}</td></tr></tbody></table></div>`).join('')}</section>
     <section class="card admin-section"><div class="data-card-head"><div><h2>Модерация объявлений</h2><p class="small muted">Публикация после проверки</p></div></div>${pendingListings.length ? pendingListings.map(listing => `<div class="card-pad" style="border-bottom:1px solid var(--line)"><div class="admin-actions" style="justify-content:space-between"><div><span class="table-title">${esc(listing.title)}</span><span class="table-sub">${esc(getUser(listing.ownerId)?.display || 'Компания')} • ${esc(listing.category)}</span></div><div class="admin-actions"><button class="btn btn-sm btn-primary" data-action="moderate-listing" data-id="${esc(listing.id)}" data-decision="active">Принять</button><button class="btn btn-sm btn-danger" data-action="moderate-listing" data-id="${esc(listing.id)}" data-decision="rejected">Отклонить</button></div></div></div>`).join('') : emptyState('Модерация завершена', 'Новых объявлений на проверке нет.')}</section>
-    <section class="card admin-section"><div class="data-card-head"><div><h2>Тарифы пакетов</h2><p class="small muted">Цены можно оставить неопределёнными</p></div></div><form class="card-pad" data-form="save-tariffs"><div class="form-grid"><div class="field"><label>Базовый • цена / мес.</label><input name="basicPrice" type="number" min="0" placeholder="ТБД" value="${db.tariffs.basic.priceMonthly || ''}"></div><div class="field"><label>Премиум • цена / мес.</label><input name="premiumPrice" type="number" min="0" placeholder="ТБД" value="${db.tariffs.premium.priceMonthly || ''}"></div><div class="field"><label>Базовый • лимит</label><input name="basicLimit" type="number" min="1" value="${db.tariffs.basic.listingsLimit}"></div><div class="field"><label>Премиум • лимит</label><input name="premiumLimit" type="number" min="1" value="${db.tariffs.premium.listingsLimit}"></div></div><div class="notice notice-info mt-2"><div>Оплата за размещение постов отсутствует. Сохранение здесь только меняет демо-данные.</div></div><button class="btn btn-primary btn-sm mt-2" type="submit">Сохранить демо-тарифы</button></form></section>
+    <section class="card admin-section"><div class="data-card-head"><div><h2>Тарифы пакетов</h2><p class="small muted">Цены можно оставить неопределёнными</p></div></div><form class="card-pad" data-form="save-tariffs"><div class="form-grid"><div class="field"><label>Базовый • цена / мес.</label><input name="basicPrice" type="number" min="0" placeholder="ТБД" value="${db.tariffs.basic.priceMonthly || ''}"></div><div class="field"><label>Премиум • цена / мес.</label><input name="premiumPrice" type="number" min="0" placeholder="ТБД" value="${db.tariffs.premium.priceMonthly || ''}"></div><div class="field"><label>Базовый • лимит</label><input name="basicLimit" type="number" min="1" value="${db.tariffs.basic.listingsLimit}"></div><div class="field"><label>Премиум • лимит</label><input name="premiumLimit" type="number" min="1" value="${db.tariffs.premium.listingsLimit}"></div></div><div class="notice notice-info mt-2"><div>${apiEnabled ? 'Оплата за размещение постов отсутствует. Сохранение через backend API.' : 'Оплата за размещение постов отсутствует. Сохранение здесь только меняет демо-данные.'}</div></div><button class="btn btn-primary btn-sm mt-2" type="submit">${apiEnabled ? 'Сохранить тарифы' : 'Сохранить демо-тарифы'}</button></form></section>
     <section class="card admin-section"><div class="data-card-head"><div><h2>Партнёры и отчёты</h2><p class="small muted">Логистика, аудит, инструктаж</p></div></div><div class="card-pad">${partners.map(partner => `<div class="company-block mb-2"><div class="avatar">${icon('truck', 18)}</div><div><b>${esc(partner.name)}</b><p>${esc((partner.services || []).map(partnerServiceLabel).join(', '))}</p></div></div>`).join('')}<hr style="border:0;border-top:1px solid var(--line)"><p class="small muted">Платежи: ${db.payments.length} демо-операций • Сделки: ${db.deals.length} • Аренда: ${db.deals.filter(deal => deal.rental).length}</p></div></section>
   </div></div></div>`;
 }
@@ -530,14 +543,140 @@ function partnerPage() {
   return `<div class="page"><div class="container">${pageHead('Кабинет партнёра', `${user.name} • ${user.region || 'Рыбинск'}`, '<span class="badge badge-green">Партнёр платформы</span>')}<div class="stat-grid"><div class="card stat-card"><b>${requests.length}</b><span>заявок</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'new').length}</b><span>новых</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'accepted').length}</b><span>в работе</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'completed').length}</b><span>завершено</span></div></div><div class="card data-card"><div class="data-card-head"><div><h2>Входящие заявки</h2><p class="small muted">Услуги, заказанные через сделки</p></div></div>${requests.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Услуга / сделка</th><th>Клиент</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${requests.map(request => { const deal = getDeal(request.dealId); const listing = getListing(deal?.listingId); const client = getUser(deal?.buyerId); return `<tr><td><span class="table-title">${esc(partnerServiceLabel(request.service))}</span><span class="table-sub">${esc(listing?.title || request.dealId)}</span></td><td>${esc(client?.legalName || client?.name || 'Клиент')}</td><td><span class="badge ${request.status === 'completed' ? 'badge-green' : request.status === 'new' ? 'badge-orange' : 'badge-blue'}">${esc(partnerStatusLabel(request.status))}</span></td><td><div class="admin-actions">${request.status === 'new' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="accepted">Принять</button>` : ''}${request.status === 'accepted' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="completed">Завершить</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>` : emptyState('Заявок пока нет', 'Новые заявки от компаний будут появляться здесь.')}</div></div></div>`;
 }
 function packagesPage() {
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Пакеты' }])}${pageHead('Пакеты услуг для компаний', 'Публикация в пределах пакета. Отдельной оплаты за размещение постов нет.')}${notice('info', 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div><div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Пакеты' }])}${pageHead('Пакеты услуг для компаний', 'Публикация в пределах пакета. Отдельной оплаты за размещение постов нет.')}${notice('info', apiEnabled ? 'Цены пока не фиксируются. Демо-активация через backend без реальной оплаты.' : 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div><div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
 }
 function jobsPage() {
   return `<div class="page"><div class="container">${pageHead('Вакансии и специалисты', 'Раздел второй очереди по ТЗ')}${emptyState('Раздел скоро появится', 'В первой версии платформы фокус на продаже и аренде промышленного оборудования. Вакансии и резюме будут добавлены во второй очереди.', '<a class="btn btn-primary" href="#/catalog">Перейти в каталог</a>')}</div></div>`;
 }
 function notFoundPage() { return `<div class="page"><div class="container">${emptyState('Страница не найдена', 'Возможно, ссылка устарела или объявление удалено.', '<a class="btn btn-primary" href="#/home">На главную</a>')}</div></div>`; }
 
+
+async function apiFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
+  const response = await fetch(`${apiUrl}${path}`, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `API error ${response.status}`);
+  return data;
+}
+
+function normalizeApiUser(user) {
+  if (!user) return null;
+  return {
+    id: user.id, role: user.role, name: user.name, legalName: user.legalName || '', display: user.displayName || user.name,
+    companyType: user.companyType || '', region: user.region || 'Рыбинск', publicId: user.publicId, verified: Boolean(user.verified),
+    rating: Number(user.rating) || 0, dealsCount: Number(user.dealsCount) || 0, email: user.email || '', phone: user.phone || '', inn: user.inn || '',
+    package: user.packageKey || null, packageStatus: user.packageStatus || 'none', packageExpires: user.packageExpires || null,
+  };
+}
+
+function mergeApiUser(user) {
+  const normalized = normalizeApiUser(user);
+  if (!normalized) return;
+  const index = db.users.findIndex(item => item.id === normalized.id);
+  if (index < 0) { db.users.push(normalized); return; }
+  Object.entries(normalized).forEach(([key, value]) => {
+    if (value !== '' && value !== null && value !== undefined) db.users[index][key] = value;
+  });
+}
+
+function mergeApiListing(listing) {
+  if (!listing || !listing.id) return;
+  const index = db.listings.findIndex(item => item.id === listing.id);
+  if (index < 0) db.listings.push(listing); else db.listings[index] = { ...db.listings[index], ...listing };
+}
+
+function mergeApiDeal(deal) {
+  if (!deal || !deal.id) return;
+  if (deal.seller) mergeApiUser(deal.seller);
+  if (deal.buyer) mergeApiUser(deal.buyer);
+  if (deal.listing) mergeApiListing(deal.listing);
+  const normalized = {
+    ...deal,
+    messages: (deal.messages || []).map(message => ({ from: message.fromUserId || 'system', text: message.text, at: message.createdAt })),
+  };
+  delete normalized.seller;
+  delete normalized.buyer;
+  delete normalized.listing;
+  const index = db.deals.findIndex(item => item.id === normalized.id);
+  if (index < 0) {
+    db.deals.push(normalized);
+  } else {
+    const previous = db.deals[index];
+    // Some related endpoints return a deal without its message collection.
+    // Do not erase an already loaded chat when that happens.
+    if (!normalized.messages.length && previous.messages?.length) normalized.messages = previous.messages;
+    db.deals[index] = { ...previous, ...normalized };
+  }
+}
+
+function mergeApiRequest(request) {
+  if (!request || !request.id) return;
+  if (request.deal) mergeApiDeal(request.deal);
+  if (request.listing) mergeApiListing(request.listing);
+  if (request.client) mergeApiUser(request.client);
+  if (request.seller) mergeApiUser(request.seller);
+  const normalized = { id: request.id, dealId: request.dealId, partnerId: request.partnerId, service: request.service, status: request.status, comment: request.comment, createdAt: request.createdAt };
+  const index = db.partnerRequests.findIndex(item => item.id === normalized.id);
+  if (index < 0) db.partnerRequests.push(normalized); else db.partnerRequests[index] = { ...db.partnerRequests[index], ...normalized };
+}
+
+function setApiTariffs(items) {
+  db.tariffs = {};
+  (items || []).forEach(tariff => { db.tariffs[tariff.key] = { name: tariff.name, priceMonthly: tariff.priceMonthly, priceYearly: tariff.priceYearly, listingsLimit: tariff.listingsLimit }; });
+}
+
+async function loadApiData() {
+  let me = null;
+  if (apiToken) {
+    try { me = await apiFetch('/auth/me'); }
+    catch (error) { apiToken = ''; storageRemove(API_TOKEN_KEY); session = null; }
+  }
+  const [publicListings, publicUsers, tariffs] = await Promise.all([apiFetch('/listings'), apiFetch('/users/public'), apiFetch('/tariffs')]);
+  db.listings = []; db.users = []; db.deals = []; db.partnerRequests = []; db.payments = []; db.tariffs = {};
+  (publicUsers.items || []).forEach(mergeApiUser);
+  (publicListings.items || []).forEach(mergeApiListing);
+  setApiTariffs(tariffs.items);
+  if (me) { session = { userId: me.user.id }; saveSession(); mergeApiUser(me.user); }
+  if (session) {
+    const [mine, deals, rentals, requests, payments] = await Promise.all([
+      apiFetch('/listings/mine'), apiFetch('/deals/mine'), apiFetch('/rentals/mine'), apiFetch('/partner/requests/mine'), apiFetch('/payments/mine'),
+    ]);
+    (mine.items || []).forEach(mergeApiListing);
+    (deals.items || []).forEach(mergeApiDeal);
+    (rentals.items || []).forEach(item => { mergeApiDeal(item); if (item.listing) mergeApiListing(item.listing); });
+    (requests.items || []).forEach(mergeApiRequest);
+    (payments.items || []).forEach(payment => db.payments.push({ id: payment.id, userId: payment.userId, package: payment.package, amount: payment.amount, status: payment.status, createdAt: payment.createdAt }));
+    if (currentUser()?.role === 'admin') {
+      const overview = await apiFetch('/admin/overview');
+      (overview.users || []).forEach(mergeApiUser);
+      (overview.pendingUsers || []).forEach(mergeApiUser);
+      (overview.pendingListings || []).forEach(mergeApiListing);
+    }
+  }
+}
+
+async function refreshApiData() {
+  apiDataLoaded = false;
+  await loadApiData();
+  apiDataLoaded = true;
+  render();
+}
+
+function apiAuthPage() {
+  return `<div class="page"><div class="container"><div class="auth-layout"><div class="auth-intro"><span class="badge badge-blue">Локальный API</span><h1>Войдите в платформу</h1><p>Frontend подключён к backend API. Используйте демо-доступ для проверки связки.</p><div class="notice notice-info mt-3"><div><b>Демо-доступ</b><br>company@demo.ru / demo1234<br>admin@demo.ru / demo1234</div></div></div><div class="grid-2"><div class="card auth-card"><h2>Вход</h2><p>Email и пароль backend</p><form data-form="api-login"><div class="field"><label for="api-login-email">Email</label><input id="api-login-email" name="email" type="email" required value="company@demo.ru"></div><div class="field mt-2"><label for="api-login-password">Пароль</label><input id="api-login-password" name="password" type="password" required value="demo1234"></div><button class="btn btn-primary btn-block mt-2" type="submit">Войти ${icon('arrow', 16)}</button></form></div><div class="card auth-card"><h2>Регистрация</h2><p>Создайте аккаунт через API</p><form data-form="api-register"><div class="field"><label for="api-reg-role">Тип аккаунта</label><select id="api-reg-role" name="role"><option value="company">Компания</option><option value="individual">Физическое лицо</option></select></div><div class="field mt-2"><label for="api-reg-name">Имя / название</label><input id="api-reg-name" name="name" required></div><div class="field mt-2"><label for="api-reg-email">Email</label><input id="api-reg-email" name="email" type="email" required></div><div class="field mt-2"><label for="api-reg-password">Пароль (мин. 8 символов)</label><input id="api-reg-password" name="password" type="password" minlength="8" required></div><div class="field mt-2"><label for="api-reg-type">Тип компании</label><select id="api-reg-type" name="companyType"><option>Строительная</option><option>Производственная</option><option>Торговая</option><option>Сервисная</option><option>Прочая</option></select></div><button class="btn btn-primary btn-block mt-2" type="submit">Создать аккаунт</button></form></div></div></div></div></div>`;
+}
+
 function render() {
+  if (apiEnabled && !apiDataLoaded && !apiLoading) {
+    apiLoading = true;
+    $('#app').innerHTML = layout(`<div class="page"><div class="container">${emptyState('Загрузка данных API', 'Подождите, frontend получает данные от backend.')}</div></div>`);
+    loadApiData().then(() => { apiLoading = false; apiDataLoaded = true; render(); }).catch(error => {
+      apiLoading = false;
+      $('#app').innerHTML = layout(`<div class="page"><div class="container">${emptyState('API недоступен', error.message, '<button class="btn btn-primary" data-action="retry-api">Повторить</button>')}</div></div>`);
+    });
+    return;
+  }
   const { segments } = getRoute();
   const route = segments[0] || 'home';
   let content = '';
@@ -633,6 +772,98 @@ function openPartnerRequest(dealId) {
   openModal('Запросить услугу партнёра', `<form data-form="partner-request" data-id="${esc(deal.id)}"><div class="field"><label for="partner-service">Услуга</label><select id="partner-service" name="service"><option value="delivery">Доставка</option><option value="audit">Финансовый аудит</option><option value="instruction">Инструктаж</option><option value="selection">Подбор оборудования</option></select></div><div class="field mt-2"><label for="partner-comment">Комментарий</label><textarea id="partner-comment" name="comment" placeholder="Уточните условия и адрес"></textarea></div><div class="notice notice-info mt-2"><div>Платформа организует заявку. Исполнитель — партнёр, платформа не является перевозчиком или аудитором.</div></div><div class="form-actions"><button class="btn btn-outline" type="button" data-action="close-modal">Отмена</button><button class="btn btn-primary" type="submit">Создать заявку</button></div></form>`);
 }
 
+
+async function handleApiClick(action, element) {
+  try {
+    if (action === 'retry-api') { apiDataLoaded = false; apiLoading = false; render(); return; }
+    if (action === 'respond-listing' || action === 'question-listing') {
+      const result = await apiFetch('/deals', { method: 'POST', body: JSON.stringify({ listingId: element.dataset.id }) });
+      if (action === 'question-listing') await apiFetch(`/deals/${result.item.id}/messages`, { method: 'POST', body: JSON.stringify({ text: 'Здравствуйте! Хочу задать вопрос об оборудовании.' }) });
+      apiDataLoaded = false;
+      toast(action === 'question-listing' ? 'Вопрос отправлен через API' : 'Отклик создан через API');
+      navigate(`/deal/${result.item.id}`);
+      return;
+    }
+    if (action === 'choose-package') {
+      await apiFetch('/packages/activate', { method: 'POST', body: JSON.stringify({ packageKey: element.dataset.package }) });
+      apiDataLoaded = false; toast('Пакет активирован через API'); render(); return;
+    }
+    if (action === 'advance-deal') {
+      const deal = getDeal(element.dataset.id);
+      if (!deal) return;
+      const order = deal.type === 'rent' ? ['new', 'agreed', 'contract', 'paid', 'transfer', 'active', 'completed'] : ['new', 'agreed', 'contract', 'paid', 'transfer', 'completed'];
+      const next = order[order.indexOf(deal.status) + 1];
+      if (!next) return toast('Следующий этап недоступен', 'error');
+      await apiFetch(`/deals/${deal.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: next }) });
+      apiDataLoaded = false; toast('Этап обновлён через API'); render(); return;
+    }
+    if (action === 'pay-rental') {
+      await apiFetch(`/rentals/${element.dataset.id}/pay`, { method: 'POST' });
+      apiDataLoaded = false; toast('Платёж отмечен через API'); render(); return;
+    }
+    if (action === 'archive-listing') {
+      await apiFetch(`/listings/${element.dataset.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'archived' }) });
+      apiDataLoaded = false; toast('Объявление перенесено в архив через API'); render(); return;
+    }
+    if (action === 'verify-user') {
+      await apiFetch(`/admin/users/${element.dataset.id}/verify`, { method: 'PATCH' });
+      apiDataLoaded = false; toast('Компания верифицирована через API'); render(); return;
+    }
+    if (action === 'moderate-listing') {
+      await apiFetch(`/admin/listings/${element.dataset.id}/moderate`, { method: 'PATCH', body: JSON.stringify({ status: element.dataset.decision }) });
+      apiDataLoaded = false; toast('Модерация обновлена через API'); render(); return;
+    }
+    if (action === 'partner-request-status') {
+      await apiFetch(`/partner/requests/${element.dataset.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: element.dataset.status }) });
+      apiDataLoaded = false; toast('Статус заявки обновлён через API'); render(); return;
+    }
+  } catch (error) { toast(error.message || 'Ошибка API', 'error'); }
+}
+
+async function handleApiSubmit(type, form, data) {
+  try {
+    if (type === 'api-login' || type === 'api-register') {
+      const isLogin = type === 'api-login';
+      const payload = isLogin
+        ? { email: String(data.get('email') || ''), password: String(data.get('password') || '') }
+        : { role: String(data.get('role') || 'individual'), name: String(data.get('name') || ''), email: String(data.get('email') || ''), password: String(data.get('password') || ''), companyType: String(data.get('companyType') || 'Прочая'), legalName: String(data.get('legalName') || data.get('name') || ''), inn: String(data.get('inn') || ''), phone: String(data.get('phone') || '') };
+      const result = await apiFetch(isLogin ? '/auth/login' : '/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+      apiToken = result.token; storageSet(API_TOKEN_KEY, apiToken); session = { userId: result.user.id }; saveSession(); mergeApiUser(result.user);
+      apiDataLoaded = false; toast(isLogin ? 'Вход через API выполнен' : 'Аккаунт создан через API'); navigate('/dashboard'); return;
+    }
+    if (type === 'publish-listing') {
+      const typeValue = String(data.get('type') || 'sale');
+      const payload = {
+        type: typeValue, category: String(data.get('category') || ''), subcategory: String(data.get('subcategory') || ''), title: String(data.get('title') || ''), description: String(data.get('description') || ''), condition: String(data.get('condition') || 'Б/у'),
+        specs: { manufacturer: String(data.get('manufacturer') || ''), year: String(data.get('year') || ''), power: String(data.get('power') || ''), dimensions: String(data.get('dimensions') || '') },
+        price: Number(data.get('price') || 0), rentPeriod: typeValue === 'rent' ? String(data.get('rentPeriod') || 'мес.') : '', deposit: Number(data.get('deposit') || 0),
+        delivery: Boolean(data.get('delivery')), instruction: Boolean(data.get('instruction')), docs: Boolean(data.get('docs')),
+      };
+      await apiFetch('/listings', { method: 'POST', body: JSON.stringify(payload) });
+      apiDataLoaded = false; toast('Объявление отправлено на модерацию через API'); navigate('/dashboard/listings'); return;
+    }
+    if (type === 'send-message') {
+      const text = String(data.get('message') || '').trim();
+      if (!text) return;
+      await apiFetch(`/deals/${form.dataset.id}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
+      apiDataLoaded = false; render(); return;
+    }
+    if (type === 'partner-request') {
+      await apiFetch(`/deals/${form.dataset.id}/partner-requests`, { method: 'POST', body: JSON.stringify({ service: String(data.get('service') || 'delivery'), comment: String(data.get('comment') || '') }) });
+      closeModal(); apiDataLoaded = false; toast('Заявка партнёру создана через API'); render(); return;
+    }
+    if (type === 'save-tariffs') {
+      const numberOrNull = value => value === '' || value === null ? null : Number(value);
+      const payload = {
+        basic: { priceMonthly: numberOrNull(data.get('basicPrice')), priceYearly: null, listingsLimit: Number(data.get('basicLimit') || 5) },
+        premium: { priceMonthly: numberOrNull(data.get('premiumPrice')), priceYearly: null, listingsLimit: Number(data.get('premiumLimit') || 50) },
+      };
+      await apiFetch('/admin/tariffs', { method: 'PATCH', body: JSON.stringify(payload) });
+      apiDataLoaded = false; toast('Тарифы сохранены через API'); render(); return;
+    }
+  } catch (error) { toast(error.message || 'Ошибка API', 'error'); }
+}
+
 /* Global events */
 document.addEventListener('click', event => {
   const element = event.target.closest('[data-action]');
@@ -640,9 +871,10 @@ document.addEventListener('click', event => {
   const action = element.dataset.action;
   if (action === 'close-modal' && event.target.closest('.modal') && !event.target.closest('button[data-action="close-modal"]')) return;
   if (element.tagName === 'A' || element.tagName === 'BUTTON') event.preventDefault();
+  if (apiEnabled && ['respond-listing', 'question-listing', 'choose-package', 'advance-deal', 'pay-rental', 'archive-listing', 'verify-user', 'moderate-listing', 'partner-request-status', 'retry-api'].includes(action)) { handleApiClick(action, element); return; }
   if (action === 'toggle-menu') $('#main-nav')?.classList.toggle('open');
   else if (action === 'close-modal') closeModal();
-  else if (action === 'logout') { session = null; saveSession(); toast('Вы вышли из демо-аккаунта'); navigate('/home'); }
+  else if (action === 'logout') { if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } session = null; saveSession(); toast(apiEnabled ? 'Вы вышли из API-аккаунта' : 'Вы вышли из демо-аккаунта'); navigate('/home'); }
   else if (action === 'demo-login') {
     const user = getUser(element.dataset.user);
     if (!user) return;
@@ -653,7 +885,7 @@ document.addEventListener('click', event => {
   }
   else if (action === 'reset-demo') {
     if (!window.confirm('Сбросить все демо-данные и вернуть исходный набор?')) return;
-    storageRemove(DB_KEY); storageRemove(SESSION_KEY); db = defaultDB(); session = null; ui.filters = defaultFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
+    if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } storageRemove(DB_KEY); storageRemove(SESSION_KEY); db = defaultDB(); session = null; ui.filters = defaultFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
   }
   else if (action === 'category-filter') { ui.filters = defaultFilters(); ui.filters.category = element.dataset.category; navigate('/catalog'); }
   else if (action === 'reset-filters') { ui.filters = defaultFilters(); navigate('/catalog'); render(); }
@@ -703,6 +935,7 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const type = form.dataset.form;
   const data = new FormData(form);
+  if (apiEnabled && ['api-login', 'api-register', 'publish-listing', 'send-message', 'partner-request', 'save-tariffs'].includes(type)) { handleApiSubmit(type, form, data); return; }
   if (type === 'home-search') {
     ui.filters = defaultFilters();
     ui.filters.q = String(data.get('q') || '');
