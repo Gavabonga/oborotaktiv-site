@@ -74,6 +74,7 @@ img, svg { display: block; }
 .user-chip { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--bg); }
 .user-chip .avatar { width: 28px; height: 28px; }
 .user-chip span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.cabinet-shortcut, .mobile-cabinet-link { display: none; }
 
 /* Buttons and badges */
 .btn {
@@ -121,6 +122,11 @@ img, svg { display: block; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.deal-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 20px; align-items: start; }
+.deal-layout > *, .deal-layout .card { min-width: 0; }
+.deal-layout .timeline > li > div { min-width: 0; }
+.deal-layout .spec-table td { overflow-wrap: anywhere; }
+.deal-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 
 /* Hero */
 .hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(120deg, #102a45 0%, #173e61 58%, #1d5278 100%); }
@@ -338,8 +344,8 @@ img, svg { display: block; }
 .modal-head h2 { margin: 0; font-size: 19px; }
 .modal-body { padding: 22px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 9px; padding: 0 22px 22px; }
-#toast-root { position: fixed; right: 22px; bottom: 22px; z-index: 200; display: grid; gap: 10px; }
-.toast { display: flex; align-items: center; gap: 10px; max-width: 380px; padding: 13px 16px; border-radius: 11px; color: #fff; background: var(--navy); box-shadow: 0 10px 30px rgba(0,0,0,.2); font-size: 13px; animation: toast-in .2s ease; }
+#toast-root { position: fixed; right: 22px; bottom: 22px; z-index: 200; display: grid; gap: 10px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; max-width: 380px; padding: 13px 16px; border-radius: 11px; color: #fff; background: var(--navy); box-shadow: 0 10px 30px rgba(0,0,0,.2); font-size: 13px; animation: toast-in .2s ease; pointer-events: none; }
 .toast.success { background: var(--green); }
 .toast.error { background: var(--red); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -365,13 +371,20 @@ img, svg { display: block; }
 }
 @media (max-width: 800px) {
   .container { width: min(100% - 28px, 1180px); }
+  #toast-root { position: static; padding: 12px 14px 0; }
+  #toast-root:empty { display: none; }
+  #toast-root .toast { width: 100%; max-width: none; }
   .header-inner { min-height: 64px; gap: 12px; }
   .menu-toggle { display: inline-grid; margin-left: auto; }
   .main-nav { display: none; position: absolute; top: 64px; left: 0; right: 0; padding: 15px 20px; border-bottom: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); }
   .main-nav.open { display: grid; gap: 14px; }
   .header-actions { margin-left: 0; }
   .header-actions .btn span { display: none; }
-  .user-chip span { display: none; }
+  .user-chip { display: none; }
+  .cabinet-shortcut { display: inline-grid; }
+  .main-nav.open .mobile-cabinet-link { display: flex; align-items: center; gap: 8px; }
+  .deal-layout { grid-template-columns: minmax(0, 1fr); }
+  .deal-status { align-items: flex-start; }
   .hero-inner { padding: 44px 0 40px; }
   .hero-search { flex-wrap: wrap; }
   .hero-search .search-field { flex-basis: 100%; }
@@ -407,6 +420,9 @@ img, svg { display: block; }
   .detail-body h1 { font-size: 24px; }
   .rental-info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rental-top { flex-direction: column; }
+  .deal-layout .card-pad { padding: 16px; }
+  .deal-layout .admin-actions { align-items: stretch; }
+  .deal-layout .admin-actions .btn { flex: 1 1 100%; }
   .stat-grid, .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demo-roles { grid-template-columns: 1fr; }
   .auth-intro h1 { font-size: 28px; }
@@ -414,7 +430,7 @@ img, svg { display: block; }
   .footer-inner > div:first-child { grid-column: auto; }
   .footer-bottom { flex-direction: column; }
   .modal-overlay { padding: 10px; }
-  #toast-root { left: 14px; right: 14px; bottom: 14px; }
+  #toast-root { padding: 12px 14px 0; }
   .toast { max-width: none; }
 }
 

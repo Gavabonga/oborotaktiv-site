@@ -186,14 +186,22 @@ function packageLabel(user) {
   const tariff = db.tariffs[user.package];
   return `${tariff ? tariff.name : user.package}${user.packageStatus === 'active' ? ` • до ${formatDate(user.packageExpires)}` : ''}`;
 }
-function toast(message, type = 'success') {
+const toastItems = [];
+function paintToasts() {
   const root = $('#toast-root');
   if (!root) return;
-  const element = document.createElement('div');
-  element.className = `toast ${type}`;
-  element.innerHTML = `${icon(type === 'error' ? 'alert' : 'check', 18)}<span>${esc(message)}</span>`;
-  root.appendChild(element);
-  setTimeout(() => element.remove(), 4200);
+  root.innerHTML = toastItems.map(item => `<div class="toast ${item.type}">${icon(item.type === 'error' ? 'alert' : 'check', 18)}<span>${esc(item.message)}</span></div>`).join('');
+}
+function toast(message, type = 'success') {
+  const item = { id: uid('toast'), message: String(message), type: type === 'error' ? 'error' : 'success' };
+  toastItems.push(item);
+  if (toastItems.length > 2) toastItems.splice(0, toastItems.length - 2);
+  paintToasts();
+  setTimeout(() => {
+    const index = toastItems.findIndex(entry => entry.id === item.id);
+    if (index >= 0) toastItems.splice(index, 1);
+    paintToasts();
+  }, 3200);
 }
 function openModal(title, body, footer = '') {
   $('#modal-root').innerHTML = `<div class="modal-overlay" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal" aria-label="Закрыть">${icon('x')}</button></div><div class="modal-body">${body}</div>${footer ? `<div class="modal-foot">${footer}</div>` : ''}</div></div>`;
@@ -255,6 +263,7 @@ function listingCard(listing) {
 function header() {
   const user = currentUser();
   const route = getRoute().segments[0] || 'home';
+  const cabinetHref = user ? `#/${dashboardPath(user)}` : '#/auth';
   return `<header class="site-header"><div class="container header-inner">
     <a class="logo brand-logo-link" href="#/home" aria-label="ОборотАКТИВ — на главную"><img class="brand-logo" src="assets/logo-transparent.png" alt="ОборотАКТИВ"></a>
     <button class="icon-btn menu-toggle" data-action="toggle-menu" aria-label="Открыть меню">${icon('menu')}</button>
@@ -264,8 +273,9 @@ function header() {
       <a href="#/catalog/rent">Аренда</a>
       <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Пакеты</a>
       <a href="#/jobs">Вакансии <span class="tiny muted">скоро</span></a>
+      ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a>` : ''}
     </nav>
-    <div class="header-actions">${user ? `<a class="user-chip" href="#/${dashboardPath(user)}" title="Личный кабинет"><span class="avatar">${esc(initials(userName(user)))}</span><span>${esc(userName(user))}</span></a><button class="icon-btn" data-action="logout" title="Выйти" aria-label="Выйти">${icon('logout', 17)}</button>` : `<a class="btn btn-ghost btn-sm" href="#/auth">Войти</a><a class="btn btn-primary btn-sm" href="#/auth?register=1">${icon('user', 15)}<span>Регистрация</span></a>`}</div>
+    <div class="header-actions">${user ? `<a class="user-chip" href="${cabinetHref}" title="Личный кабинет"><span class="avatar">${esc(initials(userName(user)))}</span><span>${esc(userName(user))}</span></a><a class="icon-btn cabinet-shortcut" href="${cabinetHref}" title="Личный кабинет" aria-label="Личный кабинет">${icon('user', 17)}</a><button class="icon-btn" data-action="logout" title="Выйти" aria-label="Выйти">${icon('logout', 17)}</button>` : `<a class="btn btn-ghost btn-sm" href="#/auth">Войти</a><a class="btn btn-primary btn-sm" href="#/auth?register=1">${icon('user', 15)}<span>Регистрация</span></a>`}</div>
   </div></header>`;
 }
 function footer() {
@@ -277,7 +287,7 @@ function footer() {
     <div><div class="footer-title">Для компаний</div><div class="footer-links"><a href="#/publish">Разместить объявление</a><a href="#/auth">Личный кабинет</a><a href="#/packages">Базовый и Премиум</a><a href="#/auth">Стать партнёром</a></div></div>
   </div><div class="footer-bottom"><span>© 2026 ОборотАКТИВ • ${modeText}</span>${resetButton}</div></div></footer>`;
 }
-function layout(content) { return `${header()}<main>${content}</main>${footer()}`; }
+function layout(content) { return `${header()}<div id="toast-root" aria-live="polite"></div><main>${content}</main>${footer()}`; }
 function pageHead(title, subtitle, actions = '') { return `<div class="page-head"><div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>${actions}</div>`; }
 function breadcrumb(items) { return `<div class="breadcrumb">${items.map((item, index) => `${index ? '<span>→</span>' : ''}${item.href ? `<a href="${item.href}">${esc(item.label)}</a>` : `<span>${esc(item.label)}</span>`}`).join('')}</div>`; }
 function emptyState(title, text, action = '') { return `<div class="card empty"><div class="empty-icon">${icon('box', 26)}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>${action}</div>`; }
@@ -377,7 +387,7 @@ function publishPage() {
   const user = currentUser();
   if (!user) return authRequiredPage('Для публикации объявления необходимо войти в аккаунт компании.');
   if (user.role !== 'company') return authRequiredPage('Публикация объявлений доступна аккаунтам компаний. Вы можете откликаться на объявления как физическое лицо.');
-  if (!user.verified) return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Проверка аккаунта компании')}${notice('warning', 'Ваш аккаунт проходит верификацию. После подтверждения documents и реквизитов вы сможете публиковать объявления.')}<a class="btn btn-outline mt-2" href="#/dashboard">Вернуться в кабинет</a></div></div>`;
+  if (!user.verified) return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Проверка аккаунта компании')}${notice('warning', 'Ваш аккаунт проходит верификацию. После подтверждения документов и реквизитов вы сможете публиковать объявления.')}<a class="btn btn-outline mt-2" href="#/dashboard">Вернуться в кабинет</a></div></div>`;
   if (!user.package || user.packageStatus !== 'active') return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Сначала выберите пакет')}${notice('info', 'Публикация возможна только при активном пакете. Отдельной оплаты за размещение поста нет.')}<div class="mt-3">${packageCards('dashboard')}</div></div></div>`;
   const tariff = db.tariffs[user.package];
   const used = db.listings.filter(listing => listing.ownerId === user.id && ['active', 'pending'].includes(listing.status)).length;
@@ -446,7 +456,7 @@ function dashboardListings(user) {
 }
 function dashboardDeals(user) {
   const deals = userDeals(user);
-  return `<div class="card data-card"><div class="data-card-head"><div><h2>Мои сделки</h2><p class="small muted">Этапы, документы и участники</p></div></div>${deals.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Оборудование</th><th>Роль</th><th>Статус</th><th>Создана</th><th></th></tr></thead><tbody>${deals.map(deal => `<tr><td><span class="table-title">${esc(getListing(deal.listingId)?.title || 'Объявление удалено')}</span><span class="table-sub">№ ${esc(deal.id)} • ${deal.type === 'rent' ? 'аренда' : 'продажа'}</span></td><td>${deal.sellerId === user.id ? 'Продавец / арендодатель' : 'Покупатель / арендатор'}</td><td>${statusBadge(deal.status, 'deal')}</td><td>${formatDate(deal.createdAt)}</td><td><a class="btn btn-sm btn-outline" href="#/deal/${esc(deal.id)}">Открыть</a></td></tr>`).join('')}</tbody></table></div>` : emptyState('Сделок пока нет', 'После отклика на объявление здесь появится сделка с этапами и чатом.')}</div>`;
+  return `<div class="card data-card"><div class="data-card-head"><div><h2>Мои сделки</h2><p class="small muted">Этапы, документы и участники</p></div></div>${deals.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Оборудование</th><th>Роль</th><th>Статус заказа</th><th>Создана</th><th></th></tr></thead><tbody>${deals.map(deal => `<tr><td><span class="table-title">${esc(getListing(deal.listingId)?.title || 'Объявление удалено')}</span><span class="table-sub">№ ${esc(deal.id)} • ${deal.type === 'rent' ? 'аренда' : 'продажа'}</span></td><td>${deal.sellerId === user.id ? 'Продавец / арендодатель' : 'Покупатель / арендатор'}</td><td>${statusBadge(deal.status, 'deal')}</td><td>${formatDate(deal.createdAt)}</td><td><a class="btn btn-sm btn-outline" href="#/deal/${esc(deal.id)}">Открыть</a></td></tr>`).join('')}</tbody></table></div>` : emptyState('Сделок пока нет', 'После отклика на объявление здесь появится сделка с этапами и чатом.')}</div>`;
 }
 function dashboardRentals(user) {
   const rentals = userDeals(user).filter(deal => deal.rental);
@@ -490,7 +500,7 @@ function dealPage(id) {
   ];
   const currentIndex = Math.max(0, stages.findIndex(stage => stage[0] === deal.status));
   const requests = db.partnerRequests.filter(request => request.dealId === deal.id);
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Кабинет', href: '#/dashboard/deals' }, { label: `Сделка № ${deal.id}` }])}${pageHead(listing?.title || 'Сделка', `Договор № ${deal.id} • создан ${formatDate(deal.createdAt)}`, statusBadge(deal.status, 'deal'))}<div class="grid-2" style="grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr)">
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Кабинет', href: '#/dashboard/deals' }, { label: `Сделка № ${deal.id}` }])}${pageHead(listing?.title || 'Сделка', `Договор № ${deal.id} • создан ${formatDate(deal.createdAt)}`, `<div class="deal-status"><span class="tiny muted">Статус заказа</span>${statusBadge(deal.status, 'deal')}</div>`)}<div class="deal-layout">
     <div><div class="card card-pad"><div class="company-block"><div class="avatar">${icon('briefcase', 20)}</div><div><b>Участники сделки</b><p>${esc(seller?.legalName || userName(seller))} → ${esc(buyer?.legalName || userName(buyer))}</p></div></div><ul class="timeline">${stages.map((stage, index) => `<li class="${index < currentIndex ? 'done' : index === currentIndex ? 'current' : ''}"><span class="timeline-dot">${index < currentIndex ? '✓' : index + 1}</span><div><b>${esc(stage[1])}</b><span>${esc(stage[2])}</span></div></li>`).join('')}</ul><div class="admin-actions">${deal.status !== 'completed' && deal.status !== 'active' ? `<button class="btn btn-primary btn-sm" data-action="advance-deal" data-id="${esc(deal.id)}">Перейти к следующему этапу ${icon('arrow', 14)}</button>` : deal.status === 'active' && deal.type === 'rent' ? `<span class="badge badge-green">Аренда активна</span>` : ''}<button class="btn btn-outline btn-sm" data-action="download-contract" data-id="${esc(deal.id)}">${icon('download', 14)} Договор (демо)</button><a class="btn btn-outline btn-sm" href="#/chat/${esc(deal.id)}">${icon('chat', 14)} Чат сделки</a></div></div>
     <div class="card card-pad mt-2"><h3>Заявки партнёрам</h3><p class="small muted">Платформа организует сервисы через партнёров.</p>${requests.length ? requests.map(request => `<div class="notice notice-info mt-1"><div><b>${esc(partnerServiceLabel(request.service))}</b><br><span class="small">${esc(partnerStatusLabel(request.status))} • ${esc(getUser(request.partnerId)?.name || 'Партнёр')}</span></div></div>`).join('') : '<p class="small muted">Заявок пока нет.</p>'}<button class="btn btn-outline btn-sm mt-2" data-action="open-partner-request" data-id="${esc(deal.id)}">${icon('plus', 14)} Запросить услугу</button></div>
     </div><aside><div class="card sidebar-card"><h3>Оборудование</h3><a class="strong mt-1" href="#/listing/${esc(listing?.id || '')}">${esc(listing?.title || 'Объявление')}</a><p class="small muted">${esc(listing?.location || 'Рыбинск')}</p><a class="btn btn-outline btn-sm btn-block mt-2" href="#/listing/${esc(listing?.id || '')}">Открыть объявление</a></div>${deal.rental ? `<div class="card sidebar-card"><h3>Условия аренды</h3><table class="spec-table"><tr><td>Начало</td><td>${formatDate(deal.rental.start)}</td></tr><tr><td>Окончание</td><td>${formatDate(deal.rental.end)}</td></tr><tr><td>Сумма</td><td>${money(deal.rental.amount)}</td></tr><tr><td>День перевода</td><td>${deal.rental.paymentDay}-е число</td></tr><tr><td>Платёж</td><td>${deal.rental.paymentStatus === 'paid' ? 'Оплачен' : `Ожидает ${formatDate(deal.rental.nextPayment)}`}</td></tr></table>${rentalReminder(deal)}<button class="btn btn-primary btn-sm btn-block mt-2" data-action="pay-rental" data-id="${esc(deal.id)}">Отметить оплату</button></div>` : ''}<div class="notice notice-warning mt-2"><div>${icon('info', 16)} В прототипе договор скачивается в TXT. PDF и ЭДО — следующий этап.</div></div></aside>
@@ -671,9 +681,11 @@ function render() {
   if (apiEnabled && !apiDataLoaded && !apiLoading) {
     apiLoading = true;
     $('#app').innerHTML = layout(`<div class="page"><div class="container">${emptyState('Загрузка данных API', 'Подождите, frontend получает данные от backend.')}</div></div>`);
+    paintToasts();
     loadApiData().then(() => { apiLoading = false; apiDataLoaded = true; render(); }).catch(error => {
       apiLoading = false;
       $('#app').innerHTML = layout(`<div class="page"><div class="container">${emptyState('API недоступен', error.message, '<button class="btn btn-primary" data-action="retry-api">Повторить</button>')}</div></div>`);
+      paintToasts();
     });
     return;
   }
@@ -694,6 +706,7 @@ function render() {
   else if (route === 'jobs') content = jobsPage();
   else content = notFoundPage();
   $('#app').innerHTML = layout(content);
+  paintToasts();
   const routeKey = location.hash;
   if (ui.lastRoute !== routeKey) {
     ui.lastRoute = routeKey;
