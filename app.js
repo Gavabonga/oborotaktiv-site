@@ -695,7 +695,7 @@ function publishPage() {
       <div class="field" data-publish-material hidden><label for="publish-material-type">Тип материала</label><input id="publish-material-type" name="materialType" placeholder="Например, ткань" disabled></div>
       <div class="field" data-publish-material hidden><label for="publish-composition">Состав / материал</label><input id="publish-composition" name="composition" placeholder="Например, 100% хлопок" disabled></div>
       <div class="field full" data-publish-material hidden><label for="publish-size">Размер / расфасовка</label><input id="publish-size" name="size" placeholder="Например, ширина 150 см, рулон 50 м" disabled></div>
-      <div class="field full"><label for="publish-location">Город *</label><input id="publish-location" name="location" value="Рыбинск" list="publish-location-list" required><datalist id="publish-location-list">${locationChoices().map(location => `<option value="${esc(location)}"></option>`).join('')}</datalist><span class="field-hint">Выберите город Ярославской области или укажите другой город</span></div>
+      <div class="field full"><label for="publish-location">Город *</label><input id="publish-location" name="location" value="Рыбинск" list="publish-location-list" required><datalist id="publish-location-list">${locationChoices().map(location => `<option value="${esc(location)}"></option>`).join('')}</datalist><span class="field-hint">Выберите город из списка Ярославской области</span></div>
       ${!apiEnabled ? `<div class="field full" data-publish-promotion><label class="checkbox"><input type="checkbox" name="promotion" value="demo"> Продвинуть объявление (демо)</label><span class="field-hint">Прототип без реальных платежей: отметка не влияет на сортировку и не подключает оплату.</span></div>` : ''}
       <div class="field full"><label class="checkbox"><input type="checkbox" name="delivery"> Возможна доставка через партнёра</label></div>
       <div class="field full" data-publish-equipment><label class="checkbox"><input type="checkbox" name="instruction"> Есть инструктаж по эксплуатации</label></div>
@@ -1235,10 +1235,12 @@ function partnerRequestPayload(data) {
     phone: String(data.get('auditPhone') || '').trim(),
     links: String(data.get('auditLinks') || '').trim(),
   };
-  if (!fields.location || !fields.dimensions || !fields.power || !fields.email) {
-    return { error: 'Заполните место установки, габариты, мощность и email для финаудита.' };
+  if (!fields.location || !fields.dimensions || !fields.power) {
+    return { error: 'Заполните место установки, габариты и мощность для финаудита.' };
   }
-  if (!/^\S+@\S+\.\S+$/.test(fields.email)) return { error: 'Укажите корректный email для связи.' };
+  if (!fields.email && !fields.phone) return { error: 'Укажите email или телефон для связи.' };
+  if (fields.email && !/^\S+@\S+\.\S+$/.test(fields.email)) return { error: 'Укажите корректный email для связи.' };
+  if (fields.phone && fields.phone.replace(/\D/g, '').length < 10) return { error: 'Укажите телефон с кодом (минимум 10 цифр).' };
   const lines = [
     'Финансовый аудит:',
     `Место установки: ${fields.location}`,
@@ -1266,7 +1268,7 @@ function openPartnerRequest(dealId) {
         <div class="field"><label for="audit-dimensions">Габариты *</label><input id="audit-dimensions" name="auditDimensions" value="${esc(specs.dimensions || '')}" placeholder="Д × Ш × В, мм" data-required="true"></div>
         <div class="field"><label for="audit-power">Мощность *</label><input id="audit-power" name="auditPower" value="${esc(specs.power || '')}" placeholder="Например, 11 кВт" data-required="true"></div>
         <div class="field"><label for="audit-contact-name">Контактное лицо</label><input id="audit-contact-name" name="auditContactName" value="${esc(userName(user))}"></div>
-        <div class="field"><label for="audit-email">Email для связи *</label><input id="audit-email" name="auditEmail" type="email" value="${esc(user?.email || '')}" data-required="true"></div>
+        <div class="field"><label for="audit-email">Email для связи</label><input id="audit-email" name="auditEmail" type="email" value="${esc(user?.email || '')}"></div>
         <div class="field full"><label for="audit-phone">Телефон</label><input id="audit-phone" name="auditPhone" type="tel" value="${esc(user?.phone || '')}" placeholder="+7 (900) 000-00-00"></div>
         <div class="field full"><label for="audit-links">Ссылки на документы</label><textarea id="audit-links" name="auditLinks" placeholder="Ссылки на PDF, Excel или другие материалы"></textarea><span class="field-hint">Загрузка самих файлов будет добавлена отдельно.</span></div>
       </div>
@@ -1518,6 +1520,10 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const type = form.dataset.form;
   const data = new FormData(form);
+  if (type === 'publish-listing' && !LOCATION_CITIES.includes(String(data.get('location') || '').trim())) {
+    toast('Выберите город из списка Ярославской области', 'error');
+    return;
+  }
   if (apiEnabled && ['api-login', 'api-register', 'api-verify-email', 'publish-listing', 'send-message', 'partner-request', 'save-tariffs'].includes(type)) { handleApiSubmit(type, form, data); return; }
   if (['support-ticket', 'checkout'].includes(type)) { handleApiSubmit(type, form, data); return; }
   if (type === 'home-search') {
