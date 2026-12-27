@@ -358,7 +358,7 @@ function header() {
       <a class="${route === 'catalog' && routeSegments[1] !== 'specialists' ? 'active' : ''}" href="#/catalog" data-action="catalog-section" data-section="equipment">Каталог</a>
       <a class="${['instructions', 'materials'].includes(route) ? 'active' : ''}" href="#/instructions">Инструкции</a>
       <a class="${route === 'documents' ? 'active' : ''}" href="#/documents">Документы</a>
-      <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Подписка</a>
+      <a class="nav-subscription ${route === 'packages' ? 'active' : ''}" href="#/packages">Подписка</a>
       <a class="${route === 'support' ? 'active' : ''}" href="#/support">Поддержка</a>
       ${user ? `<a class="${route === 'dashboard' && routeSegments[1] === 'deals' ? 'active' : ''}" href="#/dashboard/deals">Мои заказы</a>` : ''}
       ${user && user.role === 'admin' ? '<a class="admin-panel-link" href="#/admin">Админ-панель</a>' : ''}
@@ -874,7 +874,7 @@ function partnerPage() {
 function packagesPage() {
   const user = currentUser();
   const subscriptionPanel = user?.role === 'company' ? `<div class="card card-pad mt-3"><h3>Ваша подписка</h3><p class="muted">${esc(packageLabel(user))}</p><a class="btn btn-outline btn-sm" href="#/dashboard/packages">Управление пакетом</a></div>` : '';
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Подписка' }])}${pageHead('Подписка и пакеты услуг для компаний', 'Подписка использует существующие пакеты Базовый и Премиум. Реальная оплата не подключена.')}${notice('info', apiEnabled ? 'Цены пока не фиксируются. Демо-активация через backend без реальной оплаты.' : 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div>${subscriptionPanel}<div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
+  return `<div class="page subscription-page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Подписка' }])}${pageHead('Подписка и пакеты услуг для компаний', 'Подписка использует существующие пакеты Базовый и Премиум. Реальная оплата не подключена.')}${notice('info', apiEnabled ? 'Цены пока не фиксируются. Демо-активация через backend без реальной оплаты.' : 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div>${subscriptionPanel}<div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
 }
 function instructionsPage() {
   const articles = CONTENT_ITEMS.filter(item => item.kind === 'article');

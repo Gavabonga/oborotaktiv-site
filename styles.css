@@ -560,3 +560,9 @@ img, svg { display: block; }
 .password-wrap input { padding-right: 44px; width: 100%; }
 .password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--navy); display: inline-grid; place-items: center; cursor: pointer; }
 .password-toggle:hover { background: var(--bg); }
+
+/* Подписка: отдельный фиолетовый акцент в меню и на странице тарифов */
+.main-nav a.nav-subscription { color: var(--navy-2); }
+.main-nav a.nav-subscription:hover, .main-nav a.nav-subscription.active { color: var(--navy-2); box-shadow: inset 0 -2px 0 var(--navy-2); }
+.subscription-page .section-head h2, .subscription-page h1 { color: var(--navy-2); }
+.subscription-page .btn-primary { background: linear-gradient(135deg, var(--navy-2), #7c3aa6); border-color: transparent; }
