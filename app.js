@@ -812,7 +812,7 @@ function dealPage(id) {
   const requests = db.partnerRequests.filter(request => request.dealId === deal.id);
   return `<div class="page"><div class="container">${breadcrumb([{ label: 'Мои заказы', href: '#/dashboard/deals' }, { label: `Заказ № ${deal.id}` }])}${pageHead(listing?.title || 'Сделка', `Договор № ${deal.id} • создан ${formatDate(deal.createdAt)}`, `<div class="deal-status"><span class="tiny muted">Статус заказа</span>${statusBadge(deal.status, 'deal')}</div>`)}<nav class="order-nav" aria-label="Разделы заказа"><button type="button" data-action="scroll-order" data-target="order-status">Статус</button><button type="button" data-action="scroll-order" data-target="order-finance">Финансы</button><button type="button" data-action="scroll-order" data-target="order-equipment">Оборудование</button><a href="#/chat/${esc(deal.id)}">Чат</a><button type="button" data-action="scroll-order" data-target="order-support">Поддержка</button></nav><div class="deal-layout">
     <div><div class="card card-pad" id="order-status"><div class="company-block"><div class="avatar">${icon('briefcase', 20)}</div><div><b>Участники сделки</b><p>${esc(seller?.legalName || userName(seller))} → ${esc(buyer?.legalName || userName(buyer))}</p></div></div><ul class="timeline">${stages.map((stage, index) => `<li class="${index < currentIndex ? 'done' : index === currentIndex ? 'current' : ''}"><span class="timeline-dot">${index < currentIndex ? '✓' : index + 1}</span><div><b>${esc(stage[1])}</b><span>${esc(stage[2])}</span></div></li>`).join('')}</ul><div class="admin-actions">${deal.status !== 'completed' && deal.status !== 'active' ? `<button class="btn btn-primary btn-sm" data-action="advance-deal" data-id="${esc(deal.id)}">Перейти к следующему этапу ${icon('arrow', 14)}</button>` : deal.status === 'active' && deal.type === 'rent' ? `<span class="badge badge-green">Аренда активна</span>` : ''}<button class="btn btn-outline btn-sm" data-action="download-contract" data-id="${esc(deal.id)}">${icon('download', 14)} Договор (демо)</button><a class="btn btn-outline btn-sm" href="#/chat/${esc(deal.id)}">${icon('chat', 14)} Чат сделки</a></div></div>
-    <div class="card card-pad mt-2" id="order-services"><h3>Заявки партнёрам</h3><p class="small muted">Платформа организует сервисы через партнёров.</p>${requests.length ? requests.map(request => `<div class="notice notice-info mt-1"><div><b>${esc(partnerServiceLabel(request.service))}</b><br><span class="small">${esc(partnerStatusLabel(request.status))} • ${esc(getUser(request.partnerId)?.name || 'Партнёр')}</span>${request.comment ? `<p class="request-comment small mt-1">${esc(request.comment)}</p>` : ''}</div></div>`).join('') : '<p class="small muted">Заявок пока нет.</p>'}<button class="btn btn-outline btn-sm mt-2" data-action="open-partner-request" data-id="${esc(deal.id)}">${icon('plus', 14)} Запросить услугу</button></div>
+    <div class="card card-pad mt-2" id="order-services"><h3>Заявки партнёрам</h3><p class="small muted">Платформа организует сервисы через партнёров.</p>${requests.length ? requests.map(request => `<div class="notice notice-info mt-1"><div><b>${esc(partnerServiceLabel(request.service))}</b><br><span class="small">${esc(partnerStatusLabel(request.status))} • ${esc(getUser(request.partnerId)?.name || 'Партнёр')}</span>${request.comment ? `<p class="request-comment small mt-1">${esc(request.comment)}</p>` : ''}${requestFilesHtml(request)}</div></div>`).join('') : '<p class="small muted">Заявок пока нет.</p>'}<button class="btn btn-outline btn-sm mt-2" data-action="open-partner-request" data-id="${esc(deal.id)}">${icon('plus', 14)} Запросить услугу</button></div>
     </div><aside><div class="card sidebar-card" id="order-equipment"><h3>${isPurchaseListing ? 'Заявка на покупку' : 'Оборудование'}</h3><a class="strong mt-1" href="#/listing/${esc(listing?.id || '')}">${esc(listing?.title || 'Объявление')}</a><p class="small muted">${esc(listing?.location || 'Рыбинск')}</p><a class="btn btn-outline btn-sm btn-block mt-2" href="#/listing/${esc(listing?.id || '')}">Открыть объявление</a></div>${deal.rental ? `<div class="card sidebar-card" id="order-finance"><h3>Финансовые показатели аренды</h3><table class="spec-table"><tr><td>Начало</td><td>${formatDate(deal.rental.start)}</td></tr><tr><td>Окончание</td><td>${formatDate(deal.rental.end)}</td></tr><tr><td>Сумма</td><td>${money(deal.rental.amount)}</td></tr><tr><td>День перевода</td><td>${deal.rental.paymentDay}-е число</td></tr><tr><td>Платёж</td><td>${deal.rental.paymentStatus === 'paid' ? 'Оплачен' : `Ожидает ${formatDate(deal.rental.nextPayment)}`}</td></tr></table>${rentalReminder(deal)}<button class="btn btn-primary btn-sm btn-block mt-2" data-action="pay-rental" data-id="${esc(deal.id)}">Отметить оплату</button></div>` : ''}${!deal.rental ? `<div class="card sidebar-card" id="order-finance"><h3>Финансовые показатели</h3><table class="spec-table"><tr><td>Тип заказа</td><td>Продажа</td></tr><tr><td>Стоимость</td><td>${money(listing?.price || 0)}</td></tr><tr><td>Залог</td><td>${listing?.deposit ? money(listing.deposit) : 'Не указан'}</td></tr></table></div>` : ''}<div class="card sidebar-card" id="order-support"><h3>Поддержка заказа</h3><p class="small muted">Текущие каналы связи: заявка партнёру и чат сделки.</p><div class="admin-actions mt-2"><button class="btn btn-outline btn-sm" data-action="open-partner-request" data-id="${esc(deal.id)}">Заявка партнёру</button><a class="btn btn-outline btn-sm" href="#/chat/${esc(deal.id)}">Чат</a></div></div><div class="notice notice-warning mt-2"><div>${icon('info', 16)} В прототипе договор скачивается в TXT. PDF и ЭДО — следующий этап.</div></div></aside>
   </div></div></div>`;
 }
@@ -869,7 +869,7 @@ function partnerPage() {
   const user = currentUser();
   if (!user || user.role !== 'partner') return authRequiredPage('Раздел партнёра доступен только для аккаунта партнёра.');
   const requests = db.partnerRequests.filter(request => request.partnerId === user.id);
-  return `<div class="page"><div class="container">${pageHead('Кабинет партнёра', `${user.name} • ${user.region || 'Рыбинск'}`, '<span class="badge badge-green">Партнёр платформы</span>')}<div class="stat-grid"><div class="card stat-card"><b>${requests.length}</b><span>заявок</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'new').length}</b><span>новых</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'accepted').length}</b><span>в работе</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'completed').length}</b><span>завершено</span></div></div><div class="card data-card"><div class="data-card-head"><div><h2>Входящие заявки</h2><p class="small muted">Услуги, заказанные через сделки</p></div></div>${requests.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Услуга / сделка</th><th>Клиент</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${requests.map(request => { const deal = getDeal(request.dealId); const listing = getListing(deal?.listingId); const client = getUser(deal?.buyerId); return `<tr><td><span class="table-title">${esc(partnerServiceLabel(request.service))}</span><span class="table-sub">${esc(listing?.title || request.dealId)}</span>${request.comment ? `<span class="table-sub request-comment">${esc(request.comment)}</span>` : ''}</td><td>${esc(client?.legalName || client?.name || 'Клиент')}</td><td><span class="badge ${request.status === 'completed' ? 'badge-green' : request.status === 'new' ? 'badge-orange' : 'badge-blue'}">${esc(partnerStatusLabel(request.status))}</span></td><td><div class="admin-actions">${request.status === 'new' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="accepted">Принять</button>` : ''}${request.status === 'accepted' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="completed">Завершить</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>` : emptyState('Заявок пока нет', 'Новые заявки от компаний будут появляться здесь.')}</div></div></div>`;
+  return `<div class="page"><div class="container">${pageHead('Кабинет партнёра', `${user.name} • ${user.region || 'Рыбинск'}`, '<span class="badge badge-green">Партнёр платформы</span>')}<div class="stat-grid"><div class="card stat-card"><b>${requests.length}</b><span>заявок</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'new').length}</b><span>новых</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'accepted').length}</b><span>в работе</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'completed').length}</b><span>завершено</span></div></div><div class="card data-card"><div class="data-card-head"><div><h2>Входящие заявки</h2><p class="small muted">Услуги, заказанные через сделки</p></div></div>${requests.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Услуга / сделка</th><th>Клиент</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${requests.map(request => { const deal = getDeal(request.dealId); const listing = getListing(deal?.listingId); const client = getUser(deal?.buyerId); return `<tr><td><span class="table-title">${esc(partnerServiceLabel(request.service))}</span><span class="table-sub">${esc(listing?.title || request.dealId)}</span>${request.comment ? `<span class="table-sub request-comment">${esc(request.comment)}</span>` : ''}${requestFilesHtml(request)}</td><td>${esc(client?.legalName || client?.name || 'Клиент')}</td><td><span class="badge ${request.status === 'completed' ? 'badge-green' : request.status === 'new' ? 'badge-orange' : 'badge-blue'}">${esc(partnerStatusLabel(request.status))}</span></td><td><div class="admin-actions">${request.status === 'new' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="accepted">Принять</button>` : ''}${request.status === 'accepted' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="completed">Завершить</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>` : emptyState('Заявок пока нет', 'Новые заявки от компаний будут появляться здесь.')}</div></div></div>`;
 }
 function packagesPage() {
   const user = currentUser();
@@ -959,7 +959,7 @@ function mergeApiRequest(request) {
   if (request.listing) mergeApiListing(request.listing);
   if (request.client) mergeApiUser(request.client);
   if (request.seller) mergeApiUser(request.seller);
-  const normalized = { id: request.id, dealId: request.dealId, partnerId: request.partnerId, service: request.service, status: request.status, comment: request.comment, createdAt: request.createdAt };
+  const normalized = { id: request.id, dealId: request.dealId, partnerId: request.partnerId, service: request.service, status: request.status, comment: request.comment, createdAt: request.createdAt, files: request.files || [] };
   const index = db.partnerRequests.findIndex(item => item.id === normalized.id);
   if (index < 0) db.partnerRequests.push(normalized); else db.partnerRequests[index] = { ...db.partnerRequests[index], ...normalized };
 }
@@ -1222,6 +1222,30 @@ function downloadContract(id) {
   URL.revokeObjectURL(url);
   toast('Демо-договор скачан');
 }
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+function requestFilesHtml(request) {
+  const files = Array.isArray(request.files) ? request.files : [];
+  if (!files.length) return '';
+  return `<div class="request-files mt-1">${files.map(file => `<button class="btn btn-outline btn-sm" type="button" data-action="download-file" data-id="${esc(file.id)}" data-name="${esc(file.filename)}">Скачать: ${esc(file.filename)}</button>`).join(' ')}</div>`;
+}
+async function downloadApiFile(id, name) {
+  try {
+    const response = await fetch(`${apiUrl}/files/${encodeURIComponent(id)}`, { headers: apiToken ? { Authorization: `Bearer ${apiToken}` } : {} });
+    if (!response.ok) throw new Error('Не удалось скачать файл');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url; link.download = name || 'file'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { toast(error.message, 'error'); }
+}
 function partnerRequestPayload(data) {
   const service = String(data.get('service') || 'delivery');
   const comment = String(data.get('comment') || '').trim();
@@ -1270,7 +1294,8 @@ function openPartnerRequest(dealId) {
         <div class="field"><label for="audit-contact-name">Контактное лицо</label><input id="audit-contact-name" name="auditContactName" value="${esc(userName(user))}"></div>
         <div class="field"><label for="audit-email">Email для связи</label><input id="audit-email" name="auditEmail" type="email" value="${esc(user?.email || '')}"></div>
         <div class="field full"><label for="audit-phone">Телефон</label><input id="audit-phone" name="auditPhone" type="tel" value="${esc(user?.phone || '')}" placeholder="+7 (900) 000-00-00"></div>
-        <div class="field full"><label for="audit-links">Ссылки на документы</label><textarea id="audit-links" name="auditLinks" placeholder="Ссылки на PDF, Excel или другие материалы"></textarea><span class="field-hint">Загрузка самих файлов будет добавлена отдельно.</span></div>
+        <div class="field full"><label for="audit-files">Файлы для аудита</label><input id="audit-files" name="auditFiles" type="file" multiple accept=".pdf,.xls,.xlsx,.doc,.docx,.jpg,.jpeg,.png"><span class="field-hint">PDF, Excel, Word, JPG или PNG. До 5 МБ на файл, не больше 10 файлов.</span></div>
+        <div class="field full"><label for="audit-links">Ссылки на документы</label><textarea id="audit-links" name="auditLinks" placeholder="Ссылки на PDF, Excel или другие материалы"></textarea><span class="field-hint">Если файлы не получается загрузить, укажите ссылки на облачное хранилище.</span></div>
       </div>
       <div class="notice notice-info mt-2"><div>Платформа передаст параметры аудитору. При необходимости после заявки можно продолжить общение в чате.</div></div>
     </div>
@@ -1413,6 +1438,15 @@ async function handleApiSubmit(type, form, data) {
     if (type === 'partner-request') {
       const payload = partnerRequestPayload(data);
       if (payload.error) return toast(payload.error, 'error');
+      const files = payload.service === 'audit' ? data.getAll('auditFiles').filter(file => file && file.size > 0) : [];
+      if (files.some(file => file.size > MAX_UPLOAD_BYTES)) return toast('Каждый файл должен быть не больше 5 МБ', 'error');
+      if (files.length) {
+        payload.fileIds = [];
+        for (const file of files) {
+          const uploaded = await apiFetch(`/deals/${form.dataset.id}/files`, { method: 'POST', body: JSON.stringify({ filename: file.name, data: await readFileAsDataUrl(file) }) });
+          payload.fileIds.push(uploaded.item.id);
+        }
+      }
       await apiFetch(`/deals/${form.dataset.id}/partner-requests`, { method: 'POST', body: JSON.stringify(payload) });
       closeModal(); apiDataLoaded = false; toast('Заявка партнёру создана через API'); render(); return;
     }
@@ -1493,6 +1527,7 @@ document.addEventListener('click', event => {
     const listing = getListing(element.dataset.id);
     if (listing) { listing.status = element.dataset.decision; saveDB(); toast(element.dataset.decision === 'active' ? 'Объявление опубликовано' : 'Объявление отклонено'); render(); }
   }
+  else if (action === 'download-file') downloadApiFile(element.dataset.id, element.dataset.name);
   else if (action === 'partner-request-status') {
     const request = db.partnerRequests.find(item => item.id === element.dataset.id);
     if (request) { request.status = element.dataset.status; saveDB(); toast('Статус заявки обновлён'); render(); }
