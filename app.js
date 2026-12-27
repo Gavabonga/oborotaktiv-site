@@ -362,12 +362,12 @@ function header() {
       <a class="${route === 'support' ? 'active' : ''}" href="#/support">Поддержка</a>
       ${user ? `<a class="${route === 'dashboard' && routeSegments[1] === 'deals' ? 'active' : ''}" href="#/dashboard/deals">Мои заказы</a>` : ''}
       ${user && user.role === 'admin' ? '<a class="admin-panel-link" href="#/admin">Админ-панель</a>' : ''}
-      ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a><button class="mobile-logout-link" data-action="logout">Выйти</button>` : '<a class="mobile-auth-link" href="#/auth">Войти / регистрация</a>'}
+      ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a><button class="mobile-logout-link" data-action="logout">Выйти</button>` : '<a class="mobile-auth-link" href="#/login">Войти</a><a class="mobile-auth-link" href="#/register">Регистрация</a>'}
     </nav>
     <div class="header-actions">
       <a class="icon-btn cart-link" href="#/cart" title="Корзина" aria-label="Корзина">${icon('cart', 17)}${cartCount() ? `<span class="cart-count">${cartCount()}</span>` : ''}</a>
       <a class="btn btn-primary btn-sm header-add-listing" href="${addHref}"><span>+ Добавить объявление</span></a>
-      ${user ? `<a class="user-chip" href="${cabinetHref}" title="Личный кабинет"><span class="avatar">${esc(initials(userName(user)))}</span><span>${esc(userName(user))}</span></a><a class="icon-btn cabinet-shortcut" href="${cabinetHref}" title="Личный кабинет" aria-label="Личный кабинет">${icon('user', 17)}</a><button class="icon-btn" data-action="logout" title="Выйти" aria-label="Выйти">${icon('logout', 17)}</button>` : `<a class="btn btn-ghost btn-sm" href="#/auth">Войти</a><a class="btn btn-primary btn-sm" href="#/auth?register=1">${icon('user', 15)}<span>Регистрация</span></a>`}
+      ${user ? `<a class="user-chip" href="${cabinetHref}" title="Личный кабинет"><span class="avatar">${esc(initials(userName(user)))}</span><span>${esc(userName(user))}</span></a><a class="icon-btn cabinet-shortcut" href="${cabinetHref}" title="Личный кабинет" aria-label="Личный кабинет">${icon('user', 17)}</a><button class="icon-btn" data-action="logout" title="Выйти" aria-label="Выйти">${icon('logout', 17)}</button>` : `<a class="btn btn-ghost btn-sm" href="#/login">Войти</a><a class="btn btn-primary btn-sm" href="#/register">${icon('user', 15)}<span>Регистрация</span></a>`}
     </div>
   </div></header>`;
 }
@@ -834,7 +834,7 @@ function verifyEmailPage(pending) {
 
 function authPage() {
   const user = currentUser();
-  if (apiEnabled && !user) return apiAuthPage();
+  if (apiEnabled && !user) return apiLoginPage();
   if (user && apiEnabled && user.emailVerified === false) {
     const pending = ui.pendingVerification && ui.pendingVerification.email === user.email ? ui.pendingVerification : { email: user.email, demoCode: '', delivered: true };
     return verifyEmailPage(pending);
@@ -1006,17 +1006,47 @@ async function refreshApiData() {
   render();
 }
 
-function apiAuthPage() {
-  const introNotice = apiIsRemote
-    ? '<div class="notice notice-info mt-3"><div>Используйте email и пароль вашего аккаунта. Если аккаунта ещё нет, заполните форму регистрации.</div></div>'
-    : '<div class="notice notice-info mt-3"><div><b>Демо-доступ</b><br>company@demo.ru / demo1234<br>admin@demo.ru / demo1234</div></div>';
-  const loginEmail = apiIsRemote ? '' : 'company@demo.ru';
-  const loginPassword = apiIsRemote ? '' : 'demo1234';
-  const loginHint = apiIsRemote ? 'Email и пароль вашего аккаунта' : 'Email и пароль backend';
-  const registerHint = apiIsRemote ? 'Создайте аккаунт в платформе' : 'Создайте аккаунт через API';
-  const pending = ui.pendingVerification;
-  const verificationCard = pending ? `<div class="card auth-card mt-3"><h2>Подтверждение email</h2><p>${pending.delivered ? `На ${esc(pending.email)} отправлен код. Введите его, чтобы активировать аккаунт.` : `Не удалось отправить письмо на ${esc(pending.email)}. Попробуйте запросить код повторно позже.`}</p>${pending.demoCode ? `<div class="notice notice-warning mt-2"><div><b>Демо-режим:</b> код показан здесь: <b>${esc(pending.demoCode)}</b></div></div>` : ''}<form data-form="api-verify-email" class="mt-2"><div class="field"><label for="api-verify-email">Email</label><input id="api-verify-email" name="email" type="email" required value="${esc(pending.email)}"></div><div class="field mt-2"><label for="api-verify-code">Код из письма (6 цифр)</label><input id="api-verify-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required value="${esc(pending.demoCode || '')}"></div><button class="btn btn-primary btn-block mt-2" type="submit">Подтвердить email</button></form><button class="btn btn-ghost btn-block mt-2" type="button" data-action="resend-verification" data-email="${esc(pending.email)}">Отправить код повторно</button></div>` : '';
-  return `<div class="page"><div class="container"><div class="auth-layout"><div class="auth-intro"><span class="badge badge-blue">${apiIsRemote ? 'Онлайн-платформа' : 'Локальный API'}</span><h1>Войдите в платформу</h1><p>${apiIsRemote ? 'Войдите в свой аккаунт или зарегистрируйтесь. Данные сохраняются на сервере платформы.' : 'Frontend подключён к backend API. Используйте демо-доступ для проверки связки.'}</p>${introNotice}${verificationCard}</div><div class="grid-2"><div class="card auth-card"><h2>Вход</h2><p>${loginHint}</p><form data-form="api-login"><div class="field"><label for="api-login-email">Email</label><input id="api-login-email" name="email" type="email" required value="${loginEmail}"></div><div class="field mt-2"><label for="api-login-password">Пароль</label><input id="api-login-password" name="password" type="password" required value="${loginPassword}"></div><button class="btn btn-primary btn-block mt-2" type="submit">Войти ${icon('arrow', 16)}</button></form></div><div class="card auth-card"><h2>Регистрация</h2><p>${registerHint}</p><form data-form="api-register"><div class="field"><label for="api-reg-role">Тип аккаунта</label><select id="api-reg-role" name="role"><option value="company">Компания</option><option value="individual">Физическое лицо</option></select></div><div class="field mt-2"><label for="api-reg-name">Имя / название</label><input id="api-reg-name" name="name" required></div><div class="field mt-2"><label for="api-reg-email">Email</label><input id="api-reg-email" name="email" type="email" required></div><div class="field mt-2"><label for="api-reg-password">Пароль (мин. 8 символов)</label><input id="api-reg-password" name="password" type="password" minlength="8" required></div><div class="field mt-2"><label for="api-reg-type">Тип компании</label><select id="api-reg-type" name="companyType"><option>Строительная</option><option>Производственная</option><option>Торговая</option><option>Сервисная</option><option>Прочая</option></select></div><div class="field mt-2"><label class="check-label"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных</label></div><button class="btn btn-primary btn-block mt-2" type="submit">Создать аккаунт</button><p class="tiny muted center mt-2">После регистрации подтвердите email кодом из письма.</p></form></div></div></div></div></div>`;
+function passwordField(id, name, label, extra = '') {
+  return `<div class="field"><label for="${id}">${label}</label><div class="password-wrap"><input id="${id}" name="${name}" type="password" ${extra}><button class="password-toggle" type="button" data-action="toggle-password" aria-label="Показать пароль">${icon('eye', 16)}</button></div></div>`;
+}
+
+function apiLoginPage() {
+  const demo = !apiIsRemote;
+  const loginEmail = demo ? 'company@demo.ru' : '';
+  const loginPassword = demo ? 'demo1234' : '';
+  return `<div class="page"><div class="container" style="max-width:460px">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Вход' }])}
+  ${pageHead('Вход', 'Войдите в свой аккаунт на платформе')}
+  <div class="card auth-card mt-3">
+    <form data-form="api-login">
+      <div class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email" required autocomplete="email" value="${loginEmail}"></div>
+      ${passwordField('login-password', 'password', 'Пароль', `required autocomplete="current-password" value="${loginPassword}"`)}
+      <button class="btn btn-primary btn-block mt-3" type="submit">Войти ${icon('arrow', 16)}</button>
+    </form>
+    <p class="small muted center mt-3">Нет аккаунта? <a href="#/register" class="strong">Зарегистрироваться</a></p>
+    ${demo ? '<div class="notice notice-info mt-3"><div><b>Демо-доступ:</b> company@demo.ru / demo1234, admin@demo.ru / demo1234</div></div>' : ''}
+  </div></div></div>`;
+}
+
+function apiRegisterPage() {
+  return `<div class="page"><div class="container" style="max-width:560px">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Регистрация' }])}
+  ${pageHead('Регистрация', 'Создайте аккаунт. После регистрации подтвердите email, если это требуется.')}
+  <div class="card auth-card mt-3">
+    <form data-form="api-register">
+      <div class="form-grid">
+        <div class="field full"><label for="reg-role">Тип аккаунта</label><select id="reg-role" name="role"><option value="company">Компания (ЮЛ / ИП)</option><option value="individual">Физическое лицо</option></select></div>
+        <div class="field full"><label for="reg-name">Имя или название *</label><input id="reg-name" name="name" required placeholder="Ваше имя или название компании"></div>
+        <div class="field"><label for="reg-email">Email *</label><input id="reg-email" name="email" type="email" required autocomplete="email" placeholder="name@company.ru"></div>
+        <div class="field"><label for="reg-phone">Телефон</label><input id="reg-phone" name="phone" autocomplete="tel" placeholder="+7 (900) 000-00-00"></div>
+        ${passwordField('reg-password', 'password', 'Пароль (мин. 8 символов) *', 'required minlength="8" autocomplete="new-password"').replace('<div class="field">', '<div class="field full">')}
+        <div class="field"><label for="reg-type">Тип компании</label><select id="reg-type" name="companyType"><option>Строительная</option><option>Производственная</option><option>Торговая</option><option>Транспортная</option><option>Сервисная</option><option>Прочая</option></select></div>
+        <div class="field"><label for="reg-inn">ИНН компании</label><input id="reg-inn" name="inn" inputmode="numeric" pattern="[0-9]{10}|[0-9]{12}" placeholder="10 или 12 цифр"></div>
+        <div class="field full"><label for="reg-legal">Юридическое название</label><input id="reg-legal" name="legalName" placeholder="ООО «Название»"></div>
+      </div>
+      <label class="check-label mt-3"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных</label>
+      <button class="btn btn-primary btn-block mt-3" type="submit">Создать аккаунт ${icon('arrow', 16)}</button>
+    </form>
+    <p class="small muted center mt-3">Уже есть аккаунт? <a href="#/login" class="strong">Войти</a></p>
+  </div></div></div>`;
 }
 
 function render() {
@@ -1044,7 +1074,9 @@ function render() {
   else if (route === 'dashboard') content = dashboardPage(segments[1] || 'overview');
   else if (route === 'deal') content = dealPage(segments[1]);
   else if (route === 'chat') content = chatPage(segments[1]);
-  else if (route === 'auth') content = authPage();
+  else if (route === 'login') content = apiEnabled && !currentUser() ? apiLoginPage() : authPage();
+  else if (route === 'register') content = apiEnabled && !currentUser() ? apiRegisterPage() : authPage();
+  else if (route === 'auth') content = apiEnabled && !currentUser() && getRoute().query.get('register') === '1' ? apiRegisterPage() : authPage();
   else if (route === 'admin') content = adminPage();
   else if (route === 'partner') content = partnerPage();
   else if (route === 'packages') content = packagesPage();
@@ -1329,12 +1361,14 @@ async function handleApiSubmit(type, form, data) {
         : { role: String(data.get('role') || 'individual'), name: String(data.get('name') || ''), email: String(data.get('email') || ''), password: String(data.get('password') || ''), companyType: String(data.get('companyType') || 'Прочая'), legalName: String(data.get('legalName') || data.get('name') || ''), inn: String(data.get('inn') || ''), phone: String(data.get('phone') || '') };
       const result = await apiFetch(isLogin ? '/auth/login' : '/auth/register', { method: 'POST', body: JSON.stringify(payload) });
       apiToken = result.token; storageSet(API_TOKEN_KEY, apiToken); session = { userId: result.user.id }; saveSession(); mergeApiUser(result.user);
+      apiDataLoaded = false;
       if (result.emailVerification?.required) {
         ui.pendingVerification = { email: payload.email, demoCode: result.emailVerification.demoCode || '', delivered: result.emailVerification.delivered !== false };
-        apiDataLoaded = false; toast('Аккаунт создан. Подтвердите email кодом', 'info'); render(); return;
+        toast(isLogin ? 'Подтвердите email, чтобы продолжить' : 'Аккаунт создан. Подтвердите email кодом', 'info');
+        navigate('/auth'); return;
       }
       ui.pendingVerification = null;
-      apiDataLoaded = false; toast(isLogin ? 'Вход через API выполнен' : 'Аккаунт создан через API'); navigate('/dashboard'); return;
+      toast(isLogin ? 'Вход выполнен' : 'Аккаунт создан'); navigate('/dashboard'); return;
     }
     if (type === 'api-verify-email') {
       const payload = { email: String(data.get('email') || ''), code: String(data.get('code') || '') };
@@ -1404,6 +1438,7 @@ document.addEventListener('click', event => {
     document.getElementById(element.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   else if (action === 'toggle-menu') $('#main-nav')?.classList.toggle('open');
+  else if (action === 'toggle-password') { const input = element.closest('.password-wrap')?.querySelector('input'); if (input) input.type = input.type === 'password' ? 'text' : 'password'; }
   else if (action === 'close-modal') closeModal();
   else if (action === 'logout') { if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } session = null; saveSession(); toast(apiEnabled ? 'Вы вышли из API-аккаунта' : 'Вы вышли из демо-аккаунта'); navigate('/home'); }
   else if (action === 'demo-login') {
