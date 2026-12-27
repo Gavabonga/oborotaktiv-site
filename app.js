@@ -95,7 +95,10 @@ function defaultDB() {
       { id: 'u_individual', role: 'individual', name: 'Иван Петров', legalName: 'Иван Петров', display: 'Иван Петров', region: 'Рыбинск', publicId: 5501, verified: true, rating: 5.0, dealsCount: 2, email: 'individual@demo.ru', phone: '+7 (900) 000-55-01', inn: '' },
       { id: 'u_admin', role: 'admin', name: 'Администратор', legalName: 'Администратор', display: 'Администратор', region: 'Рыбинск', publicId: 1, verified: true, email: 'admin@demo.ru' },
       { id: 'u_partner', role: 'partner', name: 'Рыбинск Логистика', legalName: 'ООО «Рыбинск Логистика»', display: 'Рыбинск Логистика', region: 'Рыбинск', publicId: 7001, verified: true, email: 'partner@demo.ru', services: ['delivery', 'audit', 'instruction'] },
-      { id: 'u_newco', role: 'company', name: 'Сервисная компания', legalName: 'ООО «Новые Технологии»', display: 'Сервисная компания', companyType: 'Сервисная', region: 'Рыбинск', publicId: 8301, verified: false, rating: 0, dealsCount: 0, email: 'newco@demo.ru', inn: '7612000008' }
+      { id: 'u_newco', role: 'company', name: 'Сервисная компания', legalName: 'ООО «Новые Технологии»', display: 'Сервисная компания', companyType: 'Сервисная', region: 'Рыбинск', publicId: 8301, verified: false, rating: 0, dealsCount: 0, email: 'newco@demo.ru', inn: '7612000008' },
+      { id: 'u_company4', role: 'company', name: 'СтройМаркет', legalName: 'ООО «СтройМаркет»', display: 'СтройМаркет', companyType: 'Строительная', region: 'Рыбинск', publicId: 8402, verified: true, rating: 4.7, dealsCount: 4, email: 'stroy@demo.ru', phone: '+7 (900) 000-84-02', inn: '7612000042', package: 'basic', packageStatus: 'active', packageExpires: addDays(28) },
+      { id: 'u_company5', role: 'company', name: 'МеталлСнаб', legalName: 'ООО «МеталлСнаб»', display: 'МеталлСнаб', companyType: 'Производственная', region: 'Ярославль', publicId: 8503, verified: true, rating: 4.9, dealsCount: 7, email: 'metall@demo.ru', phone: '+7 (900) 000-85-03', inn: '7612000043', package: 'premium', packageStatus: 'active', packageExpires: addDays(45) },
+      { id: 'u_individual2', role: 'individual', name: 'Мария Соколова', legalName: 'Мария Соколова', display: 'Мария Соколова', region: 'Углич', publicId: 5602, verified: true, rating: 4.8, dealsCount: 1, email: 'maria@demo.ru', phone: '+7 (900) 000-56-02', inn: '' }
     ],
     listings: [
       { id: 'l1', ownerId: 'u_company', type: 'rent', category: 'Строительная техника', subcategory: 'Экскаваторы', title: 'Экскаватор CAT 320', description: 'Работоспособный экскаватор после планового обслуживания. Готов к аренде, есть документация и инструктаж по эксплуатации.', condition: 'Б/у', specs: { manufacturer: 'CAT', year: '2018', power: '150 л.с.', weight: '20 т', dimensions: '8000 × 2500 × 3000 мм' }, price: 45000, rentPeriod: 'мес.', deposit: 50000, location: 'Рыбинск', delivery: true, photoCount: 6, video: false, instruction: true, docs: true, status: 'active', createdAt: addDays(-4) },
@@ -104,7 +107,14 @@ function defaultDB() {
       { id: 'l4', ownerId: 'u_company', type: 'rent', category: 'Энергетическое оборудование', subcategory: 'Компрессоры', title: 'Винтовой компрессор 11 кВт', description: 'Компрессор для производственных задач. Аренда по дням, возможен инструктаж перед запуском.', condition: 'Б/у', specs: { manufacturer: 'Atlas Copco', year: '2019', power: '11 кВт', pressure: '8 бар' }, price: 12000, rentPeriod: 'день', deposit: 20000, location: 'Рыбинск', delivery: false, photoCount: 3, video: false, instruction: true, docs: false, status: 'active', createdAt: addDays(-10) },
       { id: 'l5', ownerId: 'u_company2', type: 'sale', category: 'Складское / Логистическое', subcategory: 'Погрузчики', title: 'Вилочный погрузчик Toyota 8FD', description: 'Погрузчик после диагностики. На модерации перед публикацией в каталоге.', condition: 'После ремонта', specs: { manufacturer: 'Toyota', year: '2017', power: '80 л.с.', weight: '4,5 т' }, price: 450000, location: 'Рыбинск', delivery: true, photoCount: 4, video: false, instruction: false, docs: true, status: 'pending', createdAt: today() },
       { id: 'l6', ownerId: 'u_company', type: 'rent', category: 'Деревообрабатывающее', subcategory: 'Пилорамы', title: 'Ленточная пилорама ЛП-80', description: 'Пилорама для аренды на срок от одного месяца. Есть чек-лист подготовки и инструктаж.', condition: 'Б/у', specs: { manufacturer: 'ЛП-80', year: '2021', power: '15 кВт', dimensions: '4200 × 1800 × 1600 мм' }, price: 28000, rentPeriod: 'мес.', deposit: 30000, location: 'Рыбинск', delivery: true, photoCount: 4, video: false, instruction: true, docs: true, status: 'active', createdAt: addDays(-1) },
-      { id: 'l7', ownerId: 'u_company3', type: 'sale', category: 'Сельскохозяйственное', subcategory: 'Тракторы', title: 'Трактор МТЗ-82.1', description: 'Трактор в хорошем состоянии, готов к продаже. Документы в порядке.', condition: 'Б/у', specs: { manufacturer: 'МТЗ', year: '2016', power: '81 л.с.', weight: '3,8 т' }, price: 550000, location: 'Ростов', delivery: true, photoCount: 5, video: false, instruction: false, docs: true, status: 'active', createdAt: addDays(-12) }
+      { id: 'l7', ownerId: 'u_company3', type: 'sale', category: 'Сельскохозяйственное', subcategory: 'Тракторы', title: 'Трактор МТЗ-82.1', description: 'Трактор в хорошем состоянии, готов к продаже. Документы в порядке.', condition: 'Б/у', specs: { manufacturer: 'МТЗ', year: '2016', power: '81 л.с.', weight: '3,8 т' }, price: 550000, location: 'Ростов', delivery: true, photoCount: 5, video: false, instruction: false, docs: true, status: 'active', createdAt: addDays(-12) },
+      { id: 'l8', ownerId: 'u_company4', type: 'sale', category: 'Строительная техника', subcategory: 'Бетономешалки', title: 'Бетономешалка BMS-130', description: 'Новая бетономешалка для небольших строительных работ, есть документация.', condition: 'Новое', specs: { manufacturer: 'BMS', year: '2024', power: '1,1 кВт', dimensions: '1200 × 700 × 1000 мм' }, price: 45000, location: 'Рыбинск', delivery: true, photoCount: 4, video: false, instruction: true, docs: true, status: 'active', createdAt: addDays(-3) },
+      { id: 'l9', ownerId: 'u_company5', type: 'rent', category: 'Энергетическое оборудование', subcategory: 'Генераторы', title: 'Инверторный генератор 5 кВт', description: 'Генератор для выездных работ, аренда по дням с инструктажем.', condition: 'Б/у', specs: { manufacturer: 'Honda', year: '2022', power: '5 кВт' }, price: 2500, rentPeriod: 'день', deposit: 5000, location: 'Ярославль', delivery: false, photoCount: 3, video: false, instruction: true, docs: true, status: 'active', createdAt: addDays(-2) },
+      { id: 'l10', ownerId: 'u_company4', type: 'sale', category: 'Материалы', subcategory: 'Текстиль', title: 'Ткань для спецодежды', description: 'Плотная ткань для пошива спецодежды, рулонами.', condition: 'Новое', specs: { materialType: 'Ткань', composition: '100% хлопок', size: 'Ширина 150 см, рулон 50 м' }, price: 18500, location: 'Рыбинск', delivery: true, photoCount: 3, video: false, instruction: false, docs: false, status: 'active', createdAt: addDays(-1) },
+      { id: 'l11', ownerId: 'u_buyer', type: 'purchase', category: 'Складское / Логистическое', subcategory: 'Погрузчики', title: 'Нужен погрузчик для склада', description: 'Ищем погрузчик для склада с доставкой по Рыбинску.', condition: 'Б/у', specs: { manufacturer: 'Toyota', year: '2018' }, price: 300000, location: 'Рыбинск', delivery: false, photoCount: 2, video: false, instruction: false, docs: false, status: 'active', createdAt: addDays(-4) },
+      { id: 'l12', ownerId: 'u_company5', type: 'sale', category: 'Материалы', subcategory: 'Металл', title: 'Металлический лист 2 мм', description: 'Лист стали для производства и строительства, нарезка по размеру.', condition: 'Новое', specs: { materialType: 'Сталь', composition: 'Сталь 09Г2С', size: '1500 × 6000 мм' }, price: 12000, location: 'Углич', delivery: true, photoCount: 4, video: false, instruction: false, docs: false, status: 'active', createdAt: addDays(-5) },
+      { id: 'l13', ownerId: 'u_company4', type: 'rent', category: 'Строительная техника', subcategory: 'Леса', title: 'Леса строительные 4 яруса', description: 'Комплект лесов для фасадных работ, аренда на месяц.', condition: 'Б/у', specs: { manufacturer: 'СтройЛес', year: '2021', power: '4 яруса' }, price: 1500, rentPeriod: 'мес.', deposit: 3000, location: 'Ростов', delivery: true, photoCount: 3, video: false, instruction: true, docs: false, status: 'active', createdAt: addDays(-6) },
+      { id: 'l14', ownerId: 'u_company5', type: 'purchase', category: 'Материалы', subcategory: 'Текстиль', title: 'Нужна ткань для спецодежды', description: 'Ищем плотную ткань для пошива спецодежды, под размер заказа.', condition: 'Новое', specs: { materialType: 'Ткань', composition: 'Хлопок или смесь', size: 'Ширина от 140 см' }, price: 25000, location: 'Ярославль', delivery: false, photoCount: 2, video: false, instruction: false, docs: false, status: 'active', createdAt: addDays(-2) }
     ],
     deals: [
       { id: 'd1', listingId: 'l1', sellerId: 'u_company', buyerId: 'u_buyer', type: 'rent', status: 'active', createdAt: start, rental: { start, end, amount: 45000, paymentDay: Number(nextPayment.slice(-2)), paymentStatus: 'pending', nextPayment }, messages: [
@@ -132,6 +142,13 @@ function defaultDB() {
   };
 }
 
+function mergeDemoDefaults(target) {
+  const seed = defaultDB();
+  for (const user of seed.users) if (!target.users.some(item => item.id === user.id)) target.users.push(user);
+  for (const listing of seed.listings) if (!target.listings.some(item => item.id === listing.id)) target.listings.push(listing);
+  return target;
+}
+
 function storageGet(key) {
   try { return localStorage.getItem(key); } catch (error) { return null; }
 }
@@ -144,7 +161,11 @@ function storageRemove(key) {
 let db = (() => {
   try {
     const saved = JSON.parse(storageGet(DB_KEY));
-    if (saved && Array.isArray(saved.users) && Array.isArray(saved.listings)) return saved;
+    if (saved && Array.isArray(saved.users) && Array.isArray(saved.listings)) {
+      const merged = mergeDemoDefaults(saved);
+      storageSet(DB_KEY, JSON.stringify(merged));
+      return merged;
+    }
   } catch (error) { /* use seed */ }
   const seed = defaultDB();
   storageSet(DB_KEY, JSON.stringify(seed));
@@ -160,7 +181,8 @@ let cart = (() => {
   } catch (error) { return []; }
 })();
 const defaultFilters = () => ({ section: 'equipment', q: '', type: 'sale', category: '', condition: '', location: '', minPrice: '', maxPrice: '', sort: 'date' });
-const ui = { filters: defaultFilters(), lastRoute: '' };
+const defaultSpecialistFilters = () => ({ q: '', specialty: '', location: '' });
+const ui = { filters: defaultFilters(), specialistFilters: defaultSpecialistFilters(), lastRoute: '' };
 
 const API_TOKEN_KEY = 'oborotaktiv_api_token';
 const apiConfig = window.OBOROTAKTIV_CONFIG || {};
@@ -181,13 +203,16 @@ function getListing(id) { return db.listings.find(listing => listing.id === id);
 function cartItems() { return cart.map(id => getListing(id)).filter(Boolean); }
 function cartCount() { return cartItems().length; }
 function isInCart(id) { return cart.includes(id); }
-function canAddToCart(listing) { return Boolean(listing && listing.status === 'active' && ['sale', 'rent'].includes(listing.type)); }
+function canAddToCart(listing) {
+  const materialRent = listing && listing.category === 'Материалы' && listing.type === 'rent';
+  return Boolean(listing && listing.status === 'active' && ['sale', 'rent'].includes(listing.type) && !materialRent);
+}
 function toggleCart(id) {
   if (isInCart(id)) { removeFromCart(id); return; }
   const listing = getListing(id);
   if (!listing) return toast('Объявление не найдено', 'error');
   if (listing.type === 'purchase') return toast('Заявки на покупку не добавляются в корзину', 'error');
-  if (!canAddToCart(listing)) return toast('В корзину можно добавить только активные объявления о продаже или аренде', 'error');
+  if (!canAddToCart(listing)) return toast('В корзину можно добавить только доступные активные объявления о продаже или аренде', 'error');
   cart.push(id);
   saveCart();
   render();
@@ -415,21 +440,30 @@ function catalogSections(active) {
   return `<nav class="catalog-sections" aria-label="Разделы каталога">${items.map(([key, label]) => `<a class="${active === key ? 'active' : ''}" href="#/catalog/${key}" data-action="catalog-section" data-section="${key}">${label}</a>`).join('')}</nav>`;
 }
 function catalogDealTabs(section, active) {
-  return `<nav class="catalog-deal-tabs" aria-label="Тип предложения">${DEAL_TYPE_OPTIONS.map(([key, label]) => `<a class="${active === key ? 'active' : ''}" href="#/catalog/${section}/${key}" data-action="catalog-deal-type" data-section="${section}" data-type="${key}">${label}</a>`).join('')}</nav>`;
+  if (section === 'specialists') return '';
+  const options = section === 'materials' ? DEAL_TYPE_OPTIONS.filter(([key]) => key !== 'rent') : DEAL_TYPE_OPTIONS;
+  return `<nav class="catalog-deal-tabs" aria-label="Тип предложения">${options.map(([key, label]) => `<a class="${active === key ? 'active' : ''}" href="#/catalog/${section}/${key}" data-action="catalog-deal-type" data-section="${section}" data-type="${key}">${label}</a>`).join('')}</nav>`;
 }
 function specialistsPage() {
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: 'Специалисты' }])}${catalogSections('specialists')}${pageHead('Специалисты', 'Профили специалистов и их услуги')}${notice('info', 'Формат раздела и фильтры по специальности, занятости и опыту работы будут согласованы отдельно.')}${emptyState('Раздел специалистов готовится', 'Пока здесь нет профилей. Каталог оборудования и материалов доступен во вкладках выше.', '<a class="btn btn-outline" href="#/catalog/equipment">Вернуться к оборудованию</a>')}</div></div>`;
+  const filters = ui.specialistFilters || defaultSpecialistFilters();
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: 'Специалисты' }])}${catalogSections('specialists')}${pageHead('Специалисты', 'Профили специалистов и их услуги')}<div class="catalog-layout"><aside class="card filters specialists-filters"><h3>${icon('filter', 17)} Фильтры</h3><form data-form="specialists-filters">
+    <div class="filter-group"><label for="specialist-q">Поиск</label><input id="specialist-q" name="q" value="${esc(filters.q)}" placeholder="Имя или услуга"></div>
+    <div class="filter-group"><label for="specialist-specialty">Специальность</label><input id="specialist-specialty" name="specialty" value="${esc(filters.specialty)}" placeholder="Например, электрик"></div>
+    <div class="filter-group"><label for="specialist-location">Город</label><select id="specialist-location" name="location">${locationOptions(filters.location)}</select></div>
+    <button class="btn btn-primary btn-block" type="submit">Применить</button><button class="btn btn-ghost btn-block mt-1" type="button" data-action="reset-specialist-filters">Сбросить</button>
+  </form></aside><section>${emptyState('Профили специалистов готовятся', 'Пока здесь нет профилей. Фильтры по поиску, специальности и городу уже доступны.', '<a class="btn btn-outline" href="#/catalog/equipment">Вернуться к оборудованию</a>')}</section></div></div></div>`;
 }
 function catalogPage(segments) {
   const requested = segments[1] || '';
-  const legacyType = ['purchase', 'sale', 'rent'].includes(requested) ? requested : '';
   const section = ['equipment', 'materials', 'specialists'].includes(requested) ? requested : 'equipment';
   if (section === 'specialists') return specialistsPage();
-  const requestedType = ['purchase', 'sale', 'rent'].includes(segments[2]) ? segments[2] : legacyType;
+  const allowedTypes = section === 'materials' ? ['purchase', 'sale'] : ['purchase', 'sale', 'rent'];
+  const legacyType = allowedTypes.includes(requested) ? requested : '';
+  const requestedType = allowedTypes.includes(segments[2]) ? segments[2] : legacyType;
   if (ui.filters.section !== section) ui.filters = { ...defaultFilters(), section, type: requestedType || 'sale' };
   ui.filters.section = section;
   if (requestedType) ui.filters.type = requestedType;
-  if (!['purchase', 'sale', 'rent'].includes(ui.filters.type)) ui.filters.type = 'sale';
+  if (!allowedTypes.includes(ui.filters.type)) ui.filters.type = 'sale';
   const filters = ui.filters;
   const type = filters.type;
   const query = filters.q.trim().toLowerCase();
@@ -512,10 +546,10 @@ function cartPage() {
     }).join('')}</div>
     <div class="card card-pad cart-summary">
       <h3>Что дальше</h3>
-      <p class="small muted">Оформление заказа и итоговая стоимость будут на следующем этапе. Реальные платежи не подключены.</p>
-      <div class="admin-actions"><a class="btn btn-outline" href="#/catalog/equipment/sale">Продолжить каталог</a><button class="btn btn-ghost" type="button" data-action="clear-cart">Очистить корзину</button></div>
+      <p class="small muted">Нажмите «Оформить демо-заказ», чтобы создать демо-сделки в «Мои заказы». Оплата не проводится.</p>
+      <div class="admin-actions"><button class="btn btn-primary" type="button" data-action="checkout-cart">Оформить демо-заказ</button><a class="btn btn-outline" href="#/catalog/equipment/sale">Продолжить каталог</a><button class="btn btn-ghost" type="button" data-action="clear-cart">Очистить корзину</button></div>
     </div>` : emptyState('Корзина пуста', 'Добавляйте объявления о продаже или аренде оборудования и материалов.', '<a class="btn btn-primary" href="#/catalog/equipment/sale">Перейти в каталог</a>');
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Корзина' }])}${pageHead('Корзина', subtitle)}${notice('info', 'Это демонстрационная корзина объявлений. Заявки на покупку в неё не добавляются; оформление и оплата пока не реализованы.')}${content}</div></div>`;
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Корзина' }])}${pageHead('Корзина', subtitle)}${notice('info', 'Это демонстрационная корзина. Оформление создаёт демо-сделки в «Мои заказы», реальная оплата не проводится.')}${content}</div></div>`;
 }
 
 function listingPayloadFromForm(data) {
@@ -970,6 +1004,48 @@ function render() {
   setTimeout(() => { const messages = $('.messages'); if (messages) messages.scrollTop = messages.scrollHeight; }, 0);
 }
 
+async function checkoutCart() {
+  const user = currentUser();
+  if (!user) { toast('Войдите, чтобы оформить демо-заказ', 'error'); navigate('/auth'); return; }
+  if (['admin', 'partner'].includes(user.role)) return toast('Эта роль не может оформлять заказы', 'error');
+  const items = cartItems();
+  if (!items.length) return toast('Корзина пуста', 'error');
+  if (items.some(listing => !canAddToCart(listing))) return toast('В корзине есть недоступные объявления', 'error');
+  if (items.some(listing => listing.ownerId === user.id)) return toast('Нельзя оформить собственное объявление', 'error');
+  if (items.some(listing => db.deals.some(deal => deal.listingId === listing.id && (deal.sellerId === user.id || deal.buyerId === user.id)))) return toast('По одному из объявлений уже есть сделка', 'error');
+
+  if (apiEnabled) {
+    try {
+      const created = [];
+      for (const listing of items) {
+        const result = await apiFetch('/deals', { method: 'POST', body: JSON.stringify({ listingId: listing.id }) });
+        if (result.item) { mergeApiDeal(result.item); created.push(result.item); }
+      }
+      cart = [];
+      saveCart();
+      apiDataLoaded = false;
+      toast(`Создано демо-заказов: ${created.length}. Оплата не проводилась`);
+      navigate('/dashboard/deals');
+    } catch (error) {
+      toast(error.message || 'Не удалось оформить демо-заказ', 'error');
+    }
+    return;
+  }
+
+  const nextPayment = addDays(3);
+  const created = items.map(listing => ({
+    id: uid('d'), listingId: listing.id, sellerId: listing.ownerId, buyerId: user.id, type: listing.type, status: 'new', createdAt: today(),
+    rental: listing.type === 'rent' ? { start: addDays(1), end: addDays(365), amount: listing.price, paymentDay: Number(nextPayment.slice(-2)), paymentStatus: 'pending', nextPayment } : null,
+    messages: [{ from: 'system', text: 'Демо-заказ создан из корзины. Оплата не проводилась.', at: new Date().toISOString() }],
+  }));
+  db.deals.push(...created);
+  cart = [];
+  saveCart();
+  saveDB();
+  toast(`Создано демо-заказов: ${created.length}. Оплата не проводилась`);
+  navigate('/dashboard/deals');
+}
+
 function startDeal(listingId, question = false) {
   const user = currentUser();
   const listing = getListing(listingId);
@@ -1225,15 +1301,17 @@ document.addEventListener('click', event => {
   }
   else if (action === 'reset-demo') {
     if (!window.confirm('Сбросить все демо-данные и вернуть исходный набор?')) return;
-    if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } storageRemove(DB_KEY); storageRemove(SESSION_KEY); storageRemove(CART_KEY); cart = []; db = defaultDB(); session = null; ui.filters = defaultFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
+    if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } storageRemove(DB_KEY); storageRemove(SESSION_KEY); storageRemove(CART_KEY); cart = []; db = defaultDB(); session = null; ui.filters = defaultFilters(); ui.specialistFilters = defaultSpecialistFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
   }
   else if (action === 'catalog-section') { const section = ['equipment', 'materials', 'specialists'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; ui.filters = { ...defaultFilters(), section }; navigate(section === 'specialists' ? `/catalog/${section}` : `/catalog/${section}/sale`); }
-  else if (action === 'catalog-deal-type') { const section = ['equipment', 'materials'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; const type = ['purchase', 'sale', 'rent'].includes(element.dataset.type) ? element.dataset.type : 'sale'; ui.filters = { ...ui.filters, section, type }; navigate(`/catalog/${section}/${type}`); }
+  else if (action === 'catalog-deal-type') { const section = ['equipment', 'materials'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; const allowedTypes = section === 'materials' ? ['purchase', 'sale'] : ['purchase', 'sale', 'rent']; const type = allowedTypes.includes(element.dataset.type) ? element.dataset.type : 'sale'; ui.filters = { ...ui.filters, section, type }; navigate(`/catalog/${section}/${type}`); }
   else if (action === 'category-filter') { ui.filters = { ...defaultFilters(), section: 'equipment', category: element.dataset.category }; navigate('/catalog/equipment/sale'); }
   else if (action === 'reset-filters') { const section = element.dataset.section || ui.filters.section || 'equipment'; const type = element.dataset.type || ui.filters.type || 'sale'; ui.filters = { ...defaultFilters(), section, type }; navigate(`/catalog/${section}/${type}`); render(); }
+  else if (action === 'reset-specialist-filters') { ui.specialistFilters = defaultSpecialistFilters(); render(); }
   else if (action === 'toggle-cart') toggleCart(element.dataset.id);
   else if (action === 'remove-cart') removeFromCart(element.dataset.id);
   else if (action === 'clear-cart') clearCart();
+  else if (action === 'checkout-cart') checkoutCart();
   else if (action === 'respond-listing') startDeal(element.dataset.id, false);
   else if (action === 'question-listing') startDeal(element.dataset.id, true);
   else if (action === 'choose-package') choosePackage(element.dataset.package);
@@ -1293,12 +1371,17 @@ document.addEventListener('submit', event => {
   if (apiEnabled && ['api-login', 'api-register', 'publish-listing', 'send-message', 'partner-request', 'save-tariffs'].includes(type)) { handleApiSubmit(type, form, data); return; }
   if (type === 'home-search') {
     const section = String(data.get('section') || 'equipment') === 'materials' ? 'materials' : 'equipment';
-    const dealType = ['purchase', 'sale', 'rent'].includes(String(data.get('type'))) ? String(data.get('type')) : 'sale';
+    const allowedTypes = section === 'materials' ? ['purchase', 'sale'] : ['purchase', 'sale', 'rent'];
+    const dealType = allowedTypes.includes(String(data.get('type'))) ? String(data.get('type')) : 'sale';
     ui.filters = { ...defaultFilters(), section, q: String(data.get('q') || ''), type: dealType };
     navigate(`/catalog/${section}/${dealType}`);
+  } else if (type === 'specialists-filters') {
+    ui.specialistFilters = { q: String(data.get('q') || '').trim(), specialty: String(data.get('specialty') || '').trim(), location: String(data.get('location') || '') };
+    render();
   } else if (type === 'catalog-filters') {
     const section = ['equipment', 'materials'].includes(String(data.get('section'))) ? String(data.get('section')) : 'equipment';
-    const dealType = ['purchase', 'sale', 'rent'].includes(String(data.get('type'))) ? String(data.get('type')) : 'sale';
+    const allowedTypes = section === 'materials' ? ['purchase', 'sale'] : ['purchase', 'sale', 'rent'];
+    const dealType = allowedTypes.includes(String(data.get('type'))) ? String(data.get('type')) : 'sale';
     ui.filters = { section, q: String(data.get('q') || ''), type: dealType, category: section === 'materials' ? 'Материалы' : String(data.get('category') || ''), condition: String(data.get('condition') || ''), location: String(data.get('location') || ''), minPrice: String(data.get('minPrice') || ''), maxPrice: String(data.get('maxPrice') || ''), sort: String(data.get('sort') || 'date') };
     navigate(`/catalog/${section}/${dealType}`);
     render();
