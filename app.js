@@ -670,7 +670,7 @@ function publishPage() {
   const user = currentUser();
   if (!user) return authRequiredPage('Для публикации объявления необходимо войти в аккаунт компании.');
   if (user.role !== 'company') return authRequiredPage('Публикация объявлений доступна аккаунтам компаний. Вы можете откликаться на объявления как физическое лицо.');
-  if (!user.verified) return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Проверка аккаунта компании')}${notice('warning', 'Ваш аккаунт проходит верификацию. После подтверждения документов и реквизитов вы сможете публиковать объявления.')}<a class="btn btn-outline mt-2" href="#/dashboard">Вернуться в кабинет</a></div></div>`;
+  if (!user.verified) return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Проверка аккаунта компании')}${notice('warning', 'Ваш аккаунт проходит проверку. Чтобы публиковать объявления, укажите ИНН, юридическое название компании и контактный email. После проверки реквизитов публикация станет доступна.')}<a class="btn btn-outline mt-2" href="#/dashboard">Вернуться в кабинет</a></div></div>`;
   if (!user.package || user.packageStatus !== 'active') return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Сначала выберите пакет')}${notice('info', 'Публикация возможна только при активном пакете. Отдельной оплаты за размещение поста нет.')}<div class="mt-3">${packageCards('dashboard')}</div></div></div>`;
   const tariff = db.tariffs[user.package];
   const used = db.listings.filter(listing => listing.ownerId === user.id && ['active', 'pending'].includes(listing.status)).length;
