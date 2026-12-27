@@ -182,7 +182,7 @@ let cart = (() => {
 })();
 const defaultFilters = () => ({ section: 'equipment', q: '', type: 'sale', category: '', condition: '', location: '', minPrice: '', maxPrice: '', sort: 'date' });
 const defaultSpecialistFilters = () => ({ q: '', specialty: '', location: '' });
-const ui = { filters: defaultFilters(), specialistFilters: defaultSpecialistFilters(), lastRoute: '' };
+const ui = { filters: defaultFilters(), specialistFilters: defaultSpecialistFilters(), lastRoute: '', pendingVerification: null };
 
 const API_TOKEN_KEY = 'oborotaktiv_api_token';
 const apiConfig = window.OBOROTAKTIV_CONFIG || {};
@@ -359,6 +359,7 @@ function header() {
       <a class="${['instructions', 'materials'].includes(route) ? 'active' : ''}" href="#/instructions">Инструкции</a>
       <a class="${route === 'documents' ? 'active' : ''}" href="#/documents">Документы</a>
       <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Подписка</a>
+      <a class="${route === 'support' ? 'active' : ''}" href="#/support">Поддержка</a>
       ${user ? `<a class="${route === 'dashboard' && routeSegments[1] === 'deals' ? 'active' : ''}" href="#/dashboard/deals">Мои заказы</a>` : ''}
       ${user && user.role === 'admin' ? '<a class="admin-panel-link" href="#/admin">Админ-панель</a>' : ''}
       ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a><button class="mobile-logout-link" data-action="logout">Выйти</button>` : '<a class="mobile-auth-link" href="#/auth">Войти / регистрация</a>'}
@@ -376,7 +377,7 @@ function footer() {
   return `<footer class="site-footer"><div class="container"><div class="footer-inner">
     <div><a class="logo brand-logo-link" href="#/home"><img class="brand-logo footer-brand-logo" src="assets/logo-transparent.png" alt="ОборотАКТИВ"></a><p class="footer-about">Платформа оборота производственных ресурсов. Рыбинск и города Ярославской области.</p></div>
     <div><div class="footer-title">Платформа</div><div class="footer-links"><a href="#/catalog/equipment">Каталог оборудования</a><a href="#/catalog/materials">Материалы</a><a href="#/catalog/specialists">Специалисты</a><a href="#/packages">Пакеты услуг</a><a href="#/jobs">Вакансии и резюме</a></div></div>
-    <div><div class="footer-title">Полезное</div><div class="footer-links"><a href="#/instructions">Инструкции</a><a href="#/documents">Документы и шаблоны</a><a href="#/publish">Разместить объявление</a><a href="#/auth">Личный кабинет</a></div></div>
+    <div><div class="footer-title">Полезное</div><div class="footer-links"><a href="#/instructions">Инструкции</a><a href="#/documents">Документы и шаблоны</a><a href="#/publish">Разместить объявление</a><a href="#/auth">Личный кабинет</a><a href="#/support">Поддержка</a></div></div>
   </div><div class="footer-bottom"><span>© 2026 ОборотАКТИВ • ${modeText}</span>${resetButton}</div></div></footer>`;
 }
 function layout(content) { return `${header()}<div id="toast-root" aria-live="polite"></div><main>${content}</main>${footer()}`; }
@@ -528,6 +529,51 @@ function listingPage(id) {
   </div></div></div>`;
 }
 
+function supportPage() {
+  const user = currentUser();
+  return `<div class="page"><div class="container" style="max-width:760px">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Поддержка' }])}${pageHead('Поддержка', 'Оставьте обращение — ответим на указанный email')}
+  ${notice('info', 'Обращения сохраняются в системе поддержки. Для срочных вопросов по сделке используйте чат сделки в «Мои заказы».')}
+  <form class="card form-card mt-3" data-form="support-ticket">
+    <div class="form-grid">
+      <div class="field"><label for="support-name">Имя *</label><input id="support-name" name="name" required value="${esc(user ? userName(user) : '')}" placeholder="Ваше имя"></div>
+      <div class="field"><label for="support-email">Email *</label><input id="support-email" name="email" type="email" required value="${esc(user?.email || '')}" placeholder="name@company.ru"></div>
+      <div class="field full"><label for="support-topic">Тема *</label><select id="support-topic" name="topic" required><option value="order">Заказ / сделка</option><option value="account">Аккаунт и вход</option><option value="listing">Объявления и каталог</option><option value="payment">Оплата и пакеты</option><option value="other">Другое</option></select></div>
+      <div class="field full"><label for="support-message">Сообщение * (минимум 10 символов)</label><textarea id="support-message" name="message" required minlength="10" maxlength="2000" placeholder="Опишите проблему или вопрос"></textarea></div>
+      <div class="field full"><label class="check-label"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных для ответа на обращение</label></div>
+    </div>
+    <button class="btn btn-primary btn-block mt-3" type="submit">Отправить обращение ${icon('arrow', 16)}</button>
+  </form></div></div>`;
+}
+
+function checkoutPage() {
+  const user = currentUser();
+  if (!user) return authRequiredPage('Для оформления заказа необходимо войти в аккаунт.');
+  if (['admin', 'partner'].includes(user.role)) return `<div class="page"><div class="container">${pageHead('Оформление заказа', 'Недоступно')}${notice('warning', 'Эта роль не может оформлять заказы.')}</div></div>`;
+  const items = cartItems();
+  if (!items.length) return `<div class="page"><div class="container">${pageHead('Оформление заказа', 'Корзина пуста')}${emptyState('Корзина пуста', 'Добавьте объявления в корзину, чтобы оформить заказ.', '<a class="btn btn-primary" href="#/catalog/equipment/sale">Перейти в каталог</a>')}</div></div>`;
+  if (apiEnabled && user.emailVerified === false) return `<div class="page"><div class="container" style="max-width:860px">${breadcrumb([{ label: 'Корзина', href: '#/cart' }, { label: 'Оформление' }])}${pageHead('Оформление заказа', 'Требуется подтверждение email')}${notice('warning', `Для оформления заказов сначала подтвердите email. Проверьте почту ${esc(user.email)} или запросите повторный код.`)}${emptyState('Email не подтверждён', 'Подтверждение защищает сделки от недостоверных аккаунтов.', '<a class="btn btn-primary" href="#/auth">Подтвердить email</a>')}</div></div>`;
+  const saleTotal = items.filter(item => item.type === 'sale').reduce((sum, item) => sum + Number(item.price || 0), 0);
+  const rentItems = items.filter(item => item.type === 'rent');
+  const rentTotal = rentItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+  const depositTotal = rentItems.reduce((sum, item) => sum + Number(item.deposit || 0), 0);
+  const rows = items.map(listing => `<article class="card cart-item"><div class="cart-item-main"><a class="strong" href="#/listing/${esc(listing.id)}">${esc(listing.title)}</a><span class="table-sub">${esc(listingTypeLabel(listing.type))} • ${esc(listing.category)} • ${esc(listing.location)}</span></div><div class="cart-item-price">${priceLabel(listing)}</div></article>`).join('');
+  return `<div class="page"><div class="container" style="max-width:860px">${breadcrumb([{ label: 'Корзина', href: '#/cart' }, { label: 'Оформление' }])}${pageHead('Оформление заказа', `${items.length} ${items.length === 1 ? 'объявление' : 'объявлений'} • оплата не проводится, создаются демо-сделки`)}
+  ${notice('info', 'Это демонстрационное оформление: после подтверждения появятся сделки в «Мои заказы». Реальная оплата и доставка — следующий этап.')}
+  <div class="cart-list mt-3">${rows}</div>
+  <form class="card form-card mt-3" data-form="checkout">
+    <h3>Итоги</h3>
+    <table class="spec-table mt-2"><tr><td>Продажа (разово)</td><td>${money(saleTotal)}</td></tr><tr><td>Аренда (${rentItems.length} объявл.)</td><td>${money(rentTotal)}${rentItems.length ? ` / период` : ''}</td></tr><tr><td>Залог по аренде</td><td>${money(depositTotal)}</td></tr></table>
+    <div class="form-grid mt-3">
+      <div class="field"><label for="checkout-name">Контактное имя *</label><input id="checkout-name" name="contactName" required value="${esc(userName(user))}"></div>
+      <div class="field"><label for="checkout-phone">Телефон *</label><input id="checkout-phone" name="contactPhone" required value="${esc(user.phone || '')}" placeholder="+7 (900) 000-00-00"></div>
+      <div class="field full"><label for="checkout-email">Email для связи *</label><input id="checkout-email" name="contactEmail" type="email" required value="${esc(user.email || '')}"></div>
+      <div class="field full"><label for="checkout-comment">Комментарий к заказу</label><textarea id="checkout-comment" name="comment" maxlength="1000" placeholder="Пожелания по доставке, срокам, документам"></textarea></div>
+      <div class="field full"><label class="check-label"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных и создание сделок</label></div>
+    </div>
+    <div class="admin-actions mt-3"><button class="btn btn-primary" type="submit">Создать заказы ${icon('arrow', 16)}</button><a class="btn btn-outline" href="#/cart">Вернуться в корзину</a></div>
+  </form></div></div>`;
+}
+
 function cartPage() {
   const items = cartItems();
   const subtitle = items.length ? `${items.length} ${items.length === 1 ? 'объявление' : 'объявлений'} в корзине` : 'Пока пусто';
@@ -547,7 +593,7 @@ function cartPage() {
     <div class="card card-pad cart-summary">
       <h3>Что дальше</h3>
       <p class="small muted">Нажмите «Оформить демо-заказ», чтобы создать демо-сделки в «Мои заказы». Оплата не проводится.</p>
-      <div class="admin-actions"><button class="btn btn-primary" type="button" data-action="checkout-cart">Оформить демо-заказ</button><a class="btn btn-outline" href="#/catalog/equipment/sale">Продолжить каталог</a><button class="btn btn-ghost" type="button" data-action="clear-cart">Очистить корзину</button></div>
+      <div class="admin-actions"><a class="btn btn-primary" href="#/checkout">Перейти к оформлению</a><a class="btn btn-outline" href="#/catalog/equipment/sale">Продолжить каталог</a><button class="btn btn-ghost" type="button" data-action="clear-cart">Очистить корзину</button></div>
     </div>` : emptyState('Корзина пуста', 'Добавляйте объявления о продаже или аренде оборудования и материалов.', '<a class="btn btn-primary" href="#/catalog/equipment/sale">Перейти в каталог</a>');
   return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Корзина' }])}${pageHead('Корзина', subtitle)}${notice('info', 'Это демонстрационная корзина. Оформление создаёт демо-сделки в «Мои заказы», реальная оплата не проводится.')}${content}</div></div>`;
 }
@@ -852,7 +898,7 @@ function normalizeApiUser(user) {
   if (!user) return null;
   return {
     id: user.id, role: user.role, name: user.name, legalName: user.legalName || '', display: user.displayName || user.name,
-    companyType: user.companyType || '', region: user.region || 'Рыбинск', publicId: user.publicId, verified: Boolean(user.verified),
+    companyType: user.companyType || '', region: user.region || 'Рыбинск', publicId: user.publicId, verified: Boolean(user.verified), emailVerified: user.emailVerified !== false,
     rating: Number(user.rating) || 0, dealsCount: Number(user.dealsCount) || 0, email: user.email || '', phone: user.phone || '', inn: user.inn || '',
     package: user.packageKey || null, packageStatus: user.packageStatus || 'none', packageExpires: user.packageExpires || null,
   };
@@ -959,7 +1005,9 @@ function apiAuthPage() {
   const loginPassword = apiIsRemote ? '' : 'demo1234';
   const loginHint = apiIsRemote ? 'Email и пароль вашего аккаунта' : 'Email и пароль backend';
   const registerHint = apiIsRemote ? 'Создайте аккаунт в платформе' : 'Создайте аккаунт через API';
-  return `<div class="page"><div class="container"><div class="auth-layout"><div class="auth-intro"><span class="badge badge-blue">${apiIsRemote ? 'Онлайн-платформа' : 'Локальный API'}</span><h1>Войдите в платформу</h1><p>${apiIsRemote ? 'Войдите в свой аккаунт или зарегистрируйтесь. Данные сохраняются на сервере платформы.' : 'Frontend подключён к backend API. Используйте демо-доступ для проверки связки.'}</p>${introNotice}</div><div class="grid-2"><div class="card auth-card"><h2>Вход</h2><p>${loginHint}</p><form data-form="api-login"><div class="field"><label for="api-login-email">Email</label><input id="api-login-email" name="email" type="email" required value="${loginEmail}"></div><div class="field mt-2"><label for="api-login-password">Пароль</label><input id="api-login-password" name="password" type="password" required value="${loginPassword}"></div><button class="btn btn-primary btn-block mt-2" type="submit">Войти ${icon('arrow', 16)}</button></form></div><div class="card auth-card"><h2>Регистрация</h2><p>${registerHint}</p><form data-form="api-register"><div class="field"><label for="api-reg-role">Тип аккаунта</label><select id="api-reg-role" name="role"><option value="company">Компания</option><option value="individual">Физическое лицо</option></select></div><div class="field mt-2"><label for="api-reg-name">Имя / название</label><input id="api-reg-name" name="name" required></div><div class="field mt-2"><label for="api-reg-email">Email</label><input id="api-reg-email" name="email" type="email" required></div><div class="field mt-2"><label for="api-reg-password">Пароль (мин. 8 символов)</label><input id="api-reg-password" name="password" type="password" minlength="8" required></div><div class="field mt-2"><label for="api-reg-type">Тип компании</label><select id="api-reg-type" name="companyType"><option>Строительная</option><option>Производственная</option><option>Торговая</option><option>Сервисная</option><option>Прочая</option></select></div><button class="btn btn-primary btn-block mt-2" type="submit">Создать аккаунт</button></form></div></div></div></div></div>`;
+  const pending = ui.pendingVerification;
+  const verificationCard = pending ? `<div class="card auth-card mt-3"><h2>Подтверждение email</h2><p>На ${esc(pending.email)} отправлен код. Введите его, чтобы активировать аккаунт.</p>${pending.demoCode ? `<div class="notice notice-warning mt-2"><div><b>Демо-режим:</b> письмо не отправлено, код показан здесь: <b>${esc(pending.demoCode)}</b></div></div>` : ''}<form data-form="api-verify-email" class="mt-2"><div class="field"><label for="api-verify-email">Email</label><input id="api-verify-email" name="email" type="email" required value="${esc(pending.email)}"></div><div class="field mt-2"><label for="api-verify-code">Код из письма (6 цифр)</label><input id="api-verify-code" name="code" inputmode="numeric" pattern="[0-9]{6}" required value="${esc(pending.demoCode || '')}"></div><button class="btn btn-primary btn-block mt-2" type="submit">Подтвердить email</button></form><button class="btn btn-ghost btn-block mt-2" type="button" data-action="resend-verification" data-email="${esc(pending.email)}">Отправить код повторно</button></div>` : '';
+  return `<div class="page"><div class="container"><div class="auth-layout"><div class="auth-intro"><span class="badge badge-blue">${apiIsRemote ? 'Онлайн-платформа' : 'Локальный API'}</span><h1>Войдите в платформу</h1><p>${apiIsRemote ? 'Войдите в свой аккаунт или зарегистрируйтесь. Данные сохраняются на сервере платформы.' : 'Frontend подключён к backend API. Используйте демо-доступ для проверки связки.'}</p>${introNotice}${verificationCard}</div><div class="grid-2"><div class="card auth-card"><h2>Вход</h2><p>${loginHint}</p><form data-form="api-login"><div class="field"><label for="api-login-email">Email</label><input id="api-login-email" name="email" type="email" required value="${loginEmail}"></div><div class="field mt-2"><label for="api-login-password">Пароль</label><input id="api-login-password" name="password" type="password" required value="${loginPassword}"></div><button class="btn btn-primary btn-block mt-2" type="submit">Войти ${icon('arrow', 16)}</button></form></div><div class="card auth-card"><h2>Регистрация</h2><p>${registerHint}</p><form data-form="api-register"><div class="field"><label for="api-reg-role">Тип аккаунта</label><select id="api-reg-role" name="role"><option value="company">Компания</option><option value="individual">Физическое лицо</option></select></div><div class="field mt-2"><label for="api-reg-name">Имя / название</label><input id="api-reg-name" name="name" required></div><div class="field mt-2"><label for="api-reg-email">Email</label><input id="api-reg-email" name="email" type="email" required></div><div class="field mt-2"><label for="api-reg-password">Пароль (мин. 8 символов)</label><input id="api-reg-password" name="password" type="password" minlength="8" required></div><div class="field mt-2"><label for="api-reg-type">Тип компании</label><select id="api-reg-type" name="companyType"><option>Строительная</option><option>Производственная</option><option>Торговая</option><option>Сервисная</option><option>Прочая</option></select></div><div class="field mt-2"><label class="check-label"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных</label></div><button class="btn btn-primary btn-block mt-2" type="submit">Создать аккаунт</button><p class="tiny muted center mt-2">После регистрации подтвердите email кодом из письма.</p></form></div></div></div></div></div>`;
 }
 
 function render() {
@@ -981,6 +1029,8 @@ function render() {
   else if (route === 'catalog') content = catalogPage(segments);
   else if (route === 'listing') content = listingPage(segments[1]);
   else if (route === 'cart') content = cartPage();
+  else if (route === 'checkout') content = checkoutPage();
+  else if (route === 'support') content = supportPage();
   else if (route === 'publish') content = publishPage();
   else if (route === 'dashboard') content = dashboardPage(segments[1] || 'overview');
   else if (route === 'deal') content = dealPage(segments[1]);
@@ -1004,21 +1054,23 @@ function render() {
   setTimeout(() => { const messages = $('.messages'); if (messages) messages.scrollTop = messages.scrollHeight; }, 0);
 }
 
-async function checkoutCart() {
+async function checkoutCart(comment = '') {
   const user = currentUser();
   if (!user) { toast('Войдите, чтобы оформить демо-заказ', 'error'); navigate('/auth'); return; }
   if (['admin', 'partner'].includes(user.role)) return toast('Эта роль не может оформлять заказы', 'error');
+  if (apiEnabled && user.emailVerified === false) { toast('Сначала подтвердите email', 'error'); navigate('/auth'); return; }
   const items = cartItems();
   if (!items.length) return toast('Корзина пуста', 'error');
   if (items.some(listing => !canAddToCart(listing))) return toast('В корзине есть недоступные объявления', 'error');
   if (items.some(listing => listing.ownerId === user.id)) return toast('Нельзя оформить собственное объявление', 'error');
   if (items.some(listing => db.deals.some(deal => deal.listingId === listing.id && (deal.sellerId === user.id || deal.buyerId === user.id)))) return toast('По одному из объявлений уже есть сделка', 'error');
+  const cleanComment = String(comment || '').trim().slice(0, 1000);
 
   if (apiEnabled) {
     try {
       const created = [];
       for (const listing of items) {
-        const result = await apiFetch('/deals', { method: 'POST', body: JSON.stringify({ listingId: listing.id }) });
+        const result = await apiFetch('/deals', { method: 'POST', body: JSON.stringify({ listingId: listing.id, comment: cleanComment }) });
         if (result.item) { mergeApiDeal(result.item); created.push(result.item); }
       }
       cart = [];
@@ -1036,7 +1088,7 @@ async function checkoutCart() {
   const created = items.map(listing => ({
     id: uid('d'), listingId: listing.id, sellerId: listing.ownerId, buyerId: user.id, type: listing.type, status: 'new', createdAt: today(),
     rental: listing.type === 'rent' ? { start: addDays(1), end: addDays(365), amount: listing.price, paymentDay: Number(nextPayment.slice(-2)), paymentStatus: 'pending', nextPayment } : null,
-    messages: [{ from: 'system', text: 'Демо-заказ создан из корзины. Оплата не проводилась.', at: new Date().toISOString() }],
+    messages: [{ from: 'system', text: cleanComment ? `Демо-заказ создан из корзины. Оплата не проводилась. Комментарий покупателя: ${cleanComment}` : 'Демо-заказ создан из корзины. Оплата не проводилась.', at: new Date().toISOString() }],
   }));
   db.deals.push(...created);
   cart = [];
@@ -1190,6 +1242,14 @@ function openPartnerRequest(dealId) {
 async function handleApiClick(action, element) {
   try {
     if (action === 'retry-api') { apiDataLoaded = false; apiLoading = false; render(); return; }
+    if (action === 'resend-verification') {
+      const email = element.dataset.email || ui.pendingVerification?.email;
+      if (!email) return;
+      const result = await apiFetch('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) });
+      const demoCode = result.emailVerification?.demoCode || '';
+      ui.pendingVerification = { email, demoCode };
+      apiDataLoaded = false; toast('Код отправлен повторно'); render(); return;
+    }
     if (action === 'respond-listing' || action === 'question-listing') {
       const result = await apiFetch('/deals', { method: 'POST', body: JSON.stringify({ listingId: element.dataset.id }) });
       if (action === 'question-listing') {
@@ -1246,7 +1306,39 @@ async function handleApiSubmit(type, form, data) {
         : { role: String(data.get('role') || 'individual'), name: String(data.get('name') || ''), email: String(data.get('email') || ''), password: String(data.get('password') || ''), companyType: String(data.get('companyType') || 'Прочая'), legalName: String(data.get('legalName') || data.get('name') || ''), inn: String(data.get('inn') || ''), phone: String(data.get('phone') || '') };
       const result = await apiFetch(isLogin ? '/auth/login' : '/auth/register', { method: 'POST', body: JSON.stringify(payload) });
       apiToken = result.token; storageSet(API_TOKEN_KEY, apiToken); session = { userId: result.user.id }; saveSession(); mergeApiUser(result.user);
+      if (result.emailVerification?.required) {
+        ui.pendingVerification = { email: payload.email, demoCode: result.emailVerification.demoCode || '' };
+        apiDataLoaded = false; toast('Аккаунт создан. Подтвердите email кодом', 'info'); render(); return;
+      }
+      ui.pendingVerification = null;
       apiDataLoaded = false; toast(isLogin ? 'Вход через API выполнен' : 'Аккаунт создан через API'); navigate('/dashboard'); return;
+    }
+    if (type === 'api-verify-email') {
+      const payload = { email: String(data.get('email') || ''), code: String(data.get('code') || '') };
+      const result = await apiFetch('/auth/verify-email', { method: 'POST', body: JSON.stringify(payload) });
+      if (result.token) { apiToken = result.token; storageSet(API_TOKEN_KEY, apiToken); }
+      if (result.user) { session = { userId: result.user.id }; saveSession(); mergeApiUser(result.user); }
+      ui.pendingVerification = null;
+      apiDataLoaded = false; toast('Email подтверждён'); navigate('/dashboard'); return;
+    }
+    if (type === 'support-ticket') {
+      if (!data.get('consent')) return toast('Отметьте согласие на обработку данных', 'error');
+      const payload = { name: String(data.get('name') || ''), email: String(data.get('email') || ''), topic: String(data.get('topic') || 'other'), message: String(data.get('message') || '') };
+      if (apiEnabled) {
+        const result = await apiFetch('/support/tickets', { method: 'POST', body: JSON.stringify(payload) });
+        toast(`Обращение отправлено. Номер: ${result.item.id}`);
+      } else {
+        const tickets = JSON.parse(storageGet('oborotaktiv_support_tickets') || '[]');
+        tickets.push({ ...payload, id: uid('t'), status: 'new', createdAt: new Date().toISOString() });
+        storageSet('oborotaktiv_support_tickets', JSON.stringify(tickets));
+        toast('Обращение отправлено (демо, сохранено в браузере)');
+      }
+      form.reset(); return;
+    }
+    if (type === 'checkout') {
+      if (!data.get('consent')) return toast('Отметьте согласие на обработку данных', 'error');
+      const comment = String(data.get('comment') || '');
+      await checkoutCart(comment); return;
     }
     if (type === 'publish-listing') {
       const payload = listingPayloadFromForm(data);
@@ -1284,7 +1376,7 @@ document.addEventListener('click', event => {
   const action = element.dataset.action;
   if (action === 'close-modal' && event.target.closest('.modal') && !event.target.closest('button[data-action="close-modal"]')) return;
   if (element.tagName === 'A' || element.tagName === 'BUTTON') event.preventDefault();
-  if (apiEnabled && ['respond-listing', 'question-listing', 'choose-package', 'advance-deal', 'pay-rental', 'archive-listing', 'verify-user', 'moderate-listing', 'partner-request-status', 'retry-api'].includes(action)) { handleApiClick(action, element); return; }
+  if (apiEnabled && ['respond-listing', 'question-listing', 'choose-package', 'advance-deal', 'pay-rental', 'archive-listing', 'verify-user', 'moderate-listing', 'partner-request-status', 'resend-verification', 'retry-api'].includes(action)) { handleApiClick(action, element); return; }
   if (action === 'scroll-order') {
     document.getElementById(element.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1368,7 +1460,8 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const type = form.dataset.form;
   const data = new FormData(form);
-  if (apiEnabled && ['api-login', 'api-register', 'publish-listing', 'send-message', 'partner-request', 'save-tariffs'].includes(type)) { handleApiSubmit(type, form, data); return; }
+  if (apiEnabled && ['api-login', 'api-register', 'api-verify-email', 'publish-listing', 'send-message', 'partner-request', 'save-tariffs'].includes(type)) { handleApiSubmit(type, form, data); return; }
+  if (['support-ticket', 'checkout'].includes(type)) { handleApiSubmit(type, form, data); return; }
   if (type === 'home-search') {
     const section = String(data.get('section') || 'equipment') === 'materials' ? 'materials' : 'equipment';
     const allowedTypes = section === 'materials' ? ['purchase', 'sale'] : ['purchase', 'sale', 'rent'];
