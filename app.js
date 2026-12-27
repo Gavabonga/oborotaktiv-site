@@ -8,6 +8,7 @@
 
 const DB_KEY = 'resource_platform_db_v1';
 const SESSION_KEY = 'resource_platform_session_v1';
+const CART_KEY = 'resource_platform_cart_v1';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -57,6 +58,7 @@ const icons = {
   logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>',
   home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/>',
   package: '<path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="m3 8 9 5 9-5v8l-9 5-9-5V8Z"/><path d="M12 13v8"/>',
+  cart: '<circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
   equipment: '<path d="M4 17h16M6 17V9h8v8M14 12h4l2 3v2M8 9V5h4v4"/><circle cx="8" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>',
   money: '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 9h.01M17 16h.01"/>',
@@ -151,6 +153,12 @@ let db = (() => {
 let session = (() => {
   try { return JSON.parse(storageGet(SESSION_KEY)); } catch (error) { return null; }
 })();
+let cart = (() => {
+  try {
+    const saved = JSON.parse(storageGet(CART_KEY));
+    return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [];
+  } catch (error) { return []; }
+})();
 const defaultFilters = () => ({ section: 'equipment', q: '', type: 'sale', category: '', condition: '', location: '', minPrice: '', maxPrice: '', sort: 'date' });
 const ui = { filters: defaultFilters(), lastRoute: '' };
 
@@ -166,9 +174,37 @@ if (apiEnabled && !apiToken) session = null;
 
 function saveDB() { storageSet(DB_KEY, JSON.stringify(db)); }
 function saveSession() { if (session) storageSet(SESSION_KEY, JSON.stringify(session)); else storageRemove(SESSION_KEY); }
+function saveCart() { storageSet(CART_KEY, JSON.stringify(cart)); }
 function getUser(id) { return db.users.find(user => user.id === id); }
 function currentUser() { return session ? getUser(session.userId) : null; }
 function getListing(id) { return db.listings.find(listing => listing.id === id); }
+function cartItems() { return cart.map(id => getListing(id)).filter(Boolean); }
+function cartCount() { return cartItems().length; }
+function isInCart(id) { return cart.includes(id); }
+function canAddToCart(listing) { return Boolean(listing && listing.status === 'active' && ['sale', 'rent'].includes(listing.type)); }
+function toggleCart(id) {
+  if (isInCart(id)) { removeFromCart(id); return; }
+  const listing = getListing(id);
+  if (!listing) return toast('Объявление не найдено', 'error');
+  if (listing.type === 'purchase') return toast('Заявки на покупку не добавляются в корзину', 'error');
+  if (!canAddToCart(listing)) return toast('В корзину можно добавить только активные объявления о продаже или аренде', 'error');
+  cart.push(id);
+  saveCart();
+  render();
+  toast('Объявление добавлено в корзину');
+}
+function removeFromCart(id) {
+  cart = cart.filter(item => item !== id);
+  saveCart();
+  render();
+  toast('Объявление удалено из корзины');
+}
+function clearCart() {
+  cart = [];
+  saveCart();
+  render();
+  toast('Корзина очищена');
+}
 function getDeal(id) { return db.deals.find(deal => deal.id === id); }
 function userName(user) { return user ? (user.display || user.name || 'Пользователь') : 'Пользователь'; }
 function initials(name) { return String(name || 'П').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
@@ -262,6 +298,10 @@ function machineArt(listing, large = false) {
   return start + art + '</svg>';
 }
 
+function promotionBadge(listing) {
+  return listing?.promotion === 'demo' ? '<span class="tag promotion-tag">Продвижение • демо</span>' : '';
+}
+
 function listingCard(listing) {
   const owner = getUser(listing.ownerId);
   const [statusLabel, statusColor] = listingStatus(listing.status);
@@ -270,11 +310,12 @@ function listingCard(listing) {
       <div class="listing-art ${listing.type === 'rent' ? 'art-rent' : listing.type === 'purchase' ? 'art-purchase' : 'art-sale'}">${machineArt(listing)}<span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'} art-label">${listingTypeLabel(listing.type)}</span><span class="art-photo-count">${icon('eye', 13)} ${listing.photoCount || 3}</span></div>
     </a>
     <div class="listing-body">
-      <div>${statusBadge(listing.status)} <span class="tag">${esc(listing.category)}</span> <span class="tag">${esc(listing.condition)}</span></div>
+      <div>${statusBadge(listing.status)} <span class="tag">${esc(listing.category)}</span> <span class="tag">${esc(listing.condition)}</span> ${promotionBadge(listing)}</div>
       <a class="listing-title strong" href="#/listing/${esc(listing.id)}">${esc(listing.title)}</a>
       <div class="listing-price">${priceLabel(listing)}</div>
       <div class="listing-meta"><span>${icon('map', 13)} ${esc(listing.location)}</span>${listing.specs && listing.specs.year ? `<span>${icon('calendar', 13)} ${esc(listing.specs.year)} г.</span>` : ''}${listing.specs && listing.specs.power ? `<span>${icon('equipment', 13)} ${esc(listing.specs.power)}</span>` : ''}</div>
       <div class="listing-company"><b>${esc(owner ? owner.display : 'Компания')}</b>${owner ? `<br>${esc(companyLabel(owner, false))}` : ''}</div>
+      ${canAddToCart(listing) || isInCart(listing.id) ? `<button class="btn btn-outline btn-sm btn-block listing-cart-button" type="button" data-action="toggle-cart" data-id="${esc(listing.id)}">${icon('cart', 14)} ${isInCart(listing.id) ? 'В корзине — удалить' : 'В корзину'}</button>` : ''}
     </div>
   </article>`;
 }
@@ -292,12 +333,13 @@ function header() {
       <a class="${route === 'catalog' && routeSegments[1] !== 'specialists' ? 'active' : ''}" href="#/catalog" data-action="catalog-section" data-section="equipment">Каталог</a>
       <a class="${['instructions', 'materials'].includes(route) ? 'active' : ''}" href="#/instructions">Инструкции</a>
       <a class="${route === 'documents' ? 'active' : ''}" href="#/documents">Документы</a>
-      <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Пакеты</a>
+      <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Подписка</a>
       ${user ? `<a class="${route === 'dashboard' && routeSegments[1] === 'deals' ? 'active' : ''}" href="#/dashboard/deals">Мои заказы</a>` : ''}
       ${user && user.role === 'admin' ? '<a class="admin-panel-link" href="#/admin">Админ-панель</a>' : ''}
       ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a><button class="mobile-logout-link" data-action="logout">Выйти</button>` : '<a class="mobile-auth-link" href="#/auth">Войти / регистрация</a>'}
     </nav>
     <div class="header-actions">
+      <a class="icon-btn cart-link" href="#/cart" title="Корзина" aria-label="Корзина">${icon('cart', 17)}${cartCount() ? `<span class="cart-count">${cartCount()}</span>` : ''}</a>
       <a class="btn btn-primary btn-sm header-add-listing" href="${addHref}"><span>+ Добавить объявление</span></a>
       ${user ? `<a class="user-chip" href="${cabinetHref}" title="Личный кабинет"><span class="avatar">${esc(initials(userName(user)))}</span><span>${esc(userName(user))}</span></a><a class="icon-btn cabinet-shortcut" href="${cabinetHref}" title="Личный кабинет" aria-label="Личный кабинет">${icon('user', 17)}</a><button class="icon-btn" data-action="logout" title="Выйти" aria-label="Выйти">${icon('logout', 17)}</button>` : `<a class="btn btn-ghost btn-sm" href="#/auth">Войти</a><a class="btn btn-primary btn-sm" href="#/auth?register=1">${icon('user', 15)}<span>Регистрация</span></a>`}
     </div>
@@ -443,13 +485,37 @@ function listingPage(id) {
   const specLabels = { manufacturer: 'Производитель', year: 'Год выпуска', power: 'Мощность', weight: 'Масса / грузоподъёмность', dimensions: 'Габариты', voltage: 'Напряжение', fuel: 'Топливо', pressure: 'Давление', cnc: 'ЧПУ', materialType: 'Тип материала', composition: 'Состав / материал', size: 'Размер / расфасовка' };
   return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: isMaterial ? 'Материалы' : 'Оборудование', href: `#/catalog/${listingSection}/${listing.type}` }, { label: listingTypeLabel(listing.type) }, { label: listing.title }])}<div class="detail-layout">
     <div><div class="card gallery"><div class="gallery-main ${listing.type === 'rent' ? 'art-rent' : listing.type === 'purchase' ? 'art-purchase' : 'art-sale'}">${machineArt(listing, true)}</div><div class="gallery-thumbs">${[1, 2, 3].map(number => `<div class="gallery-thumb">${icon('eye', 19)}<span class="tiny">Фото ${number}</span></div>`).join('')}<span class="tiny muted" style="align-self:center;margin-left:auto">Демонстрационная галерея</span></div></div>
-      <div class="card detail-body mt-2"><div>${statusBadge(listing.status)} <span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'}">${listingTypeLabel(listing.type)}</span></div><h1>${esc(listing.title)}</h1><div class="detail-price">${priceLabel(listing)}</div><div class="listing-meta"><span>${icon('map', 15)} ${esc(listing.location)}</span><span>${icon('equipment', 15)} ${esc(listing.condition)}</span>${listing.delivery ? `<span>${icon('truck', 15)} Доставка возможна</span>` : ''}</div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Описание</h3><p class="muted">${esc(listing.description)}</p><h3 class="mt-3">${isMaterial ? 'Характеристики материала' : 'Технические характеристики'}</h3><table class="spec-table">${Object.entries(specs).map(([key, value]) => `<tr><td>${esc(specLabels[key] || key)}</td><td>${esc(value)}</td></tr>`).join('')}</table><div class="mt-2">${!isMaterial && listing.instruction ? '<span class="tag">Есть инструктаж</span>' : ''} ${!isMaterial && listing.docs ? '<span class="tag">Есть документация</span>' : ''} ${listing.video ? '<span class="tag">Есть видео</span>' : ''}</div></div>
+      <div class="card detail-body mt-2"><div>${statusBadge(listing.status)} <span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'}">${listingTypeLabel(listing.type)}</span> ${promotionBadge(listing)}</div><h1>${esc(listing.title)}</h1><div class="detail-price">${priceLabel(listing)}</div><div class="listing-meta"><span>${icon('map', 15)} ${esc(listing.location)}</span><span>${icon('equipment', 15)} ${esc(listing.condition)}</span>${listing.delivery ? `<span>${icon('truck', 15)} Доставка возможна</span>` : ''}</div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Описание</h3><p class="muted">${esc(listing.description)}</p><h3 class="mt-3">${isMaterial ? 'Характеристики материала' : 'Технические характеристики'}</h3><table class="spec-table">${Object.entries(specs).map(([key, value]) => `<tr><td>${esc(specLabels[key] || key)}</td><td>${esc(value)}</td></tr>`).join('')}</table><div class="mt-2">${!isMaterial && listing.instruction ? '<span class="tag">Есть инструктаж</span>' : ''} ${!isMaterial && listing.docs ? '<span class="tag">Есть документация</span>' : ''} ${listing.video ? '<span class="tag">Есть видео</span>' : ''}</div></div>
     </div>
-    <aside><div class="card sidebar-card"><div class="company-block"><div class="avatar">${esc(initials(owner ? owner.display : 'К'))}</div><div><b>${esc(owner ? owner.display : 'Компания')}</b><p>${esc(companyLabel(owner, false))}</p>${owner && owner.verified ? `<span class="badge badge-green mt-1">${icon('shield', 12)} Верифицирована</span>` : ''}</div></div>${canSeeContacts && owner ? `<div class="notice notice-success mt-2"><div><b>Контакты компании</b><br>${esc(owner.legalName || owner.name)}<br>${esc(owner.email || '')}<br>${esc(owner.phone || '')}</div></div>` : `<div class="notice notice-info mt-2"><div>${icon('lock', 16)} Реальное название и контакты раскроются после отклика или создания сделки.</div></div>`}<div class="sidebar-actions">${deal ? `<a class="btn btn-primary btn-block" href="#/deal/${esc(deal.id)}">Открыть сделку ${icon('arrow', 16)}</a><a class="btn btn-outline btn-block" href="#/chat/${esc(deal.id)}">${icon('chat', 16)} Перейти в чат</a>` : isOwner ? `<a class="btn btn-primary btn-block" href="#/dashboard/listings">${isPurchase ? 'Управление заявкой' : 'Управление объявлением'}</a>` : `<button class="btn btn-primary btn-block" data-action="respond-listing" data-id="${esc(listing.id)}">${isPurchase ? 'Предложить товар' : 'Откликнуться'} ${icon('arrow', 16)}</button><button class="btn btn-outline btn-block" data-action="question-listing" data-id="${esc(listing.id)}">${icon('chat', 16)} Задать вопрос</button>`}</div></div>
+    <aside><div class="card sidebar-card"><div class="company-block"><div class="avatar">${esc(initials(owner ? owner.display : 'К'))}</div><div><b>${esc(owner ? owner.display : 'Компания')}</b><p>${esc(companyLabel(owner, false))}</p>${owner && owner.verified ? `<span class="badge badge-green mt-1">${icon('shield', 12)} Верифицирована</span>` : ''}</div></div>${canSeeContacts && owner ? `<div class="notice notice-success mt-2"><div><b>Контакты компании</b><br>${esc(owner.legalName || owner.name)}<br>${esc(owner.email || '')}<br>${esc(owner.phone || '')}</div></div>` : `<div class="notice notice-info mt-2"><div>${icon('lock', 16)} Реальное название и контакты раскроются после отклика или создания сделки.</div></div>`}<div class="sidebar-actions">${!isPurchase && (canAddToCart(listing) || isInCart(listing.id)) ? `<button class="btn btn-outline btn-block" type="button" data-action="toggle-cart" data-id="${esc(listing.id)}">${icon('cart', 16)} ${isInCart(listing.id) ? 'Удалить из корзины' : 'В корзину'}</button>` : ''}${deal ? `<a class="btn btn-primary btn-block" href="#/deal/${esc(deal.id)}">Открыть сделку ${icon('arrow', 16)}</a><a class="btn btn-outline btn-block" href="#/chat/${esc(deal.id)}">${icon('chat', 16)} Перейти в чат</a>` : isOwner ? `<a class="btn btn-primary btn-block" href="#/dashboard/listings">${isPurchase ? 'Управление заявкой' : 'Управление объявлением'}</a>` : `<button class="btn btn-primary btn-block" data-action="respond-listing" data-id="${esc(listing.id)}">${isPurchase ? 'Предложить товар' : 'Откликнуться'} ${icon('arrow', 16)}</button><button class="btn btn-outline btn-block" data-action="question-listing" data-id="${esc(listing.id)}">${icon('chat', 16)} Задать вопрос</button>`}</div></div>
       <div class="card sidebar-card"><h3 class="mb-1">Безопасность сделки</h3><p class="small muted">${isMaterial ? 'Фиксируйте условия поставки, количество и состояние материала. Это помогает минимизировать споры.' : 'Фиксируйте этапы, документы, замеры и состояние оборудования. Это помогает минимизировать споры о браке.'}</p><ul class="feature-list"><li>${icon('check', 15)} ${isMaterial ? 'Описание и условия поставки' : 'Договор и акт приёма-передачи'}</li><li>${icon('check', 15)} Фото- и видео-фиксация</li><li>${icon('check', 15)} Чат внутри платформы</li></ul></div>
       ${listing.type === 'rent' ? `<div class="card sidebar-card"><h3 class="mb-1">Аренда под контролем</h3><p class="small muted">В сделке будут даты договора, стоимость, день перевода и напоминания о платежах.</p></div>` : ''}
     </aside>
   </div></div></div>`;
+}
+
+function cartPage() {
+  const items = cartItems();
+  const subtitle = items.length ? `${items.length} ${items.length === 1 ? 'объявление' : 'объявлений'} в корзине` : 'Пока пусто';
+  const content = items.length ? `
+    <div class="cart-list">${items.map(listing => {
+      const available = canAddToCart(listing);
+      return `<article class="card cart-item">
+        <div class="cart-item-main">
+          <a class="strong" href="#/listing/${esc(listing.id)}">${esc(listing.title)}</a>
+          <span class="table-sub">${esc(listingTypeLabel(listing.type))} • ${esc(listing.category)} • ${esc(listing.location)}</span>
+          ${promotionBadge(listing)}
+        </div>
+        <div class="cart-item-price">${priceLabel(listing)}</div>
+        <div class="cart-item-actions">${available ? '' : '<span class="badge badge-gray">Недоступно</span>'}<button class="btn btn-sm btn-outline" type="button" data-action="remove-cart" data-id="${esc(listing.id)}">Удалить</button></div>
+      </article>`;
+    }).join('')}</div>
+    <div class="card card-pad cart-summary">
+      <h3>Что дальше</h3>
+      <p class="small muted">Оформление заказа и итоговая стоимость будут на следующем этапе. Реальные платежи не подключены.</p>
+      <div class="admin-actions"><a class="btn btn-outline" href="#/catalog/equipment/sale">Продолжить каталог</a><button class="btn btn-ghost" type="button" data-action="clear-cart">Очистить корзину</button></div>
+    </div>` : emptyState('Корзина пуста', 'Добавляйте объявления о продаже или аренде оборудования и материалов.', '<a class="btn btn-primary" href="#/catalog/equipment/sale">Перейти в каталог</a>');
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Корзина' }])}${pageHead('Корзина', subtitle)}${notice('info', 'Это демонстрационная корзина объявлений. Заявки на покупку в неё не добавляются; оформление и оплата пока не реализованы.')}${content}</div></div>`;
 }
 
 function listingPayloadFromForm(data) {
@@ -501,6 +567,7 @@ function updatePublishForm() {
   setGroup('[data-publish-equipment]', isMaterial);
   setGroup('[data-publish-material]', !isMaterial);
   setGroup('[data-publish-rent]', isPurchase);
+  setGroup('[data-publish-promotion]', isPurchase);
   const subcategoryLabel = $('[data-publish-subcategory-label]', form);
   if (subcategoryLabel) subcategoryLabel.textContent = isMaterial ? 'Вид материала' : 'Подкатегория';
   const subcategory = $('#publish-subcategory', form);
@@ -549,6 +616,7 @@ function publishPage() {
       <div class="field" data-publish-material hidden><label for="publish-composition">Состав / материал</label><input id="publish-composition" name="composition" placeholder="Например, 100% хлопок" disabled></div>
       <div class="field full" data-publish-material hidden><label for="publish-size">Размер / расфасовка</label><input id="publish-size" name="size" placeholder="Например, ширина 150 см, рулон 50 м" disabled></div>
       <div class="field full"><label for="publish-location">Город *</label><input id="publish-location" name="location" value="Рыбинск" list="publish-location-list" required><datalist id="publish-location-list">${locationChoices().map(location => `<option value="${esc(location)}"></option>`).join('')}</datalist><span class="field-hint">Выберите город Ярославской области или укажите другой город</span></div>
+      ${!apiEnabled ? `<div class="field full" data-publish-promotion><label class="checkbox"><input type="checkbox" name="promotion" value="demo"> Продвинуть объявление (демо)</label><span class="field-hint">Прототип без реальных платежей: отметка не влияет на сортировку и не подключает оплату.</span></div>` : ''}
       <div class="field full"><label class="checkbox"><input type="checkbox" name="delivery"> Возможна доставка через партнёра</label></div>
       <div class="field full" data-publish-equipment><label class="checkbox"><input type="checkbox" name="instruction"> Есть инструктаж по эксплуатации</label></div>
       <div class="field full" data-publish-equipment><label class="checkbox"><input type="checkbox" name="docs"> Есть документация на оборудование</label></div>
@@ -566,7 +634,7 @@ function dashboardSidebar(user, active) {
   const links = [
     ['overview', 'Обзор', 'home'], ['listings', 'Мои объявления', 'box'], ['deals', 'Мои заказы', 'briefcase'], ['rentals', 'Моя аренда', 'calendar'], ['chats', 'Чаты', 'chat'], ['partners', 'Заявки партнёрам', 'truck'],
   ];
-  if (user.role === 'company') links.push(['packages', 'Пакет и тарифы', 'package']);
+  if (user.role === 'company') links.push(['packages', 'Подписка / пакет', 'package']);
   links.push(['payments', 'Платежи', 'money'], ['documents', 'Документы', 'file']);
   return `<aside class="card dashboard-sidebar"><div class="dashboard-user"><div class="avatar">${esc(initials(userName(user)))}</div><div><b>${esc(userName(user))}</b><span>${esc(roleLabel(user.role))} • ${esc(user.region || 'Рыбинск')}</span></div></div>${links.map(([key, label, iconName]) => `<a class="side-link ${active === key ? 'active' : ''}" href="#/dashboard/${key}">${icon(iconName, 17)} ${esc(label)}</a>`).join('')}${user.role === 'admin' ? `<a class="side-link" href="#/admin">${icon('settings', 17)} Админ-панель</a>` : ''}<a class="side-link" href="#/publish">${icon('plus', 17)} Новое объявление</a></aside>`;
 }
@@ -613,7 +681,7 @@ function dashboardOverview(user) {
 }
 function dashboardListings(user) {
   const listings = userListings(user);
-  return `<div class="card data-card"><div class="data-card-head"><div><h2>Мои объявления</h2><p class="small muted">Статусы и модерация</p></div><a class="btn btn-primary btn-sm" href="#/publish">+ Добавить</a></div>${listings.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Объявление</th><th>Тип</th><th>Цена / бюджет</th><th>Статус</th><th></th></tr></thead><tbody>${listings.map(listing => `<tr><td><span class="table-title">${esc(listing.title)}</span><span class="table-sub">${esc(listing.category)} • ${formatDate(listing.createdAt)}</span></td><td>${listingTypeLabel(listing.type)}</td><td>${priceLabel(listing)}</td><td>${statusBadge(listing.status)}</td><td><div class="admin-actions"><a class="btn btn-sm btn-outline" href="#/listing/${esc(listing.id)}">Открыть</a>${listing.status === 'active' ? `<button class="btn btn-sm btn-ghost" data-action="archive-listing" data-id="${esc(listing.id)}">В архив</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : emptyState('Объявлений пока нет', 'Опубликуйте первое объявление в пределах активного пакета.', '<a class="btn btn-primary btn-sm" href="#/publish">Создать объявление</a>')}</div>`;
+  return `<div class="card data-card"><div class="data-card-head"><div><h2>Мои объявления</h2><p class="small muted">Статусы и модерация</p></div><a class="btn btn-primary btn-sm" href="#/publish">+ Добавить</a></div>${listings.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Объявление</th><th>Тип</th><th>Цена / бюджет</th><th>Статус</th><th></th></tr></thead><tbody>${listings.map(listing => `<tr><td><span class="table-title">${esc(listing.title)}</span><span class="table-sub">${esc(listing.category)} • ${formatDate(listing.createdAt)}</span></td><td>${listingTypeLabel(listing.type)} ${promotionBadge(listing)}</td><td>${priceLabel(listing)}</td><td>${statusBadge(listing.status)}</td><td><div class="admin-actions"><a class="btn btn-sm btn-outline" href="#/listing/${esc(listing.id)}">Открыть</a>${listing.status === 'active' ? `<button class="btn btn-sm btn-ghost" data-action="archive-listing" data-id="${esc(listing.id)}">В архив</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : emptyState('Объявлений пока нет', 'Опубликуйте первое объявление в пределах активного пакета.', '<a class="btn btn-primary btn-sm" href="#/publish">Создать объявление</a>')}</div>`;
 }
 function dashboardDeals(user) {
   const deals = userDeals(user);
@@ -632,7 +700,7 @@ function dashboardPartners(user) {
   return `<div class="card data-card"><div class="data-card-head"><div><h2>Заявки партнёрам</h2><p class="small muted">Доставка, аудит, инструктаж и другие сервисы</p></div></div>${requests.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Услуга</th><th>Сделка</th><th>Статус</th><th>Создана</th></tr></thead><tbody>${requests.map(request => `<tr><td><span class="table-title">${esc(partnerServiceLabel(request.service))}</span>${request.comment ? `<span class="table-sub request-comment">${esc(request.comment)}</span>` : ''}</td><td>${esc(getListing(getDeal(request.dealId)?.listingId)?.title || request.dealId)}</td><td><span class="badge ${request.status === 'completed' ? 'badge-green' : request.status === 'new' ? 'badge-orange' : 'badge-blue'}">${esc(partnerStatusLabel(request.status))}</span></td><td>${formatDate(request.createdAt)}</td></tr>`).join('')}</tbody></table></div>` : emptyState('Заявок пока нет', 'Из карточки сделки можно запросить доставку, аудит или инструктаж.')}</div>`;
 }
 function dashboardPackages(user) {
-  return `<div>${notice('info', apiEnabled ? 'Демо-активация пакета через backend без реальной оплаты. Цены пакетов пока не фиксируются.' : 'Это демо-активация без реальной оплаты. Цены пакетов пока не фиксируются.')} <div class="mt-2">${packageCards('dashboard')}</div><div class="card card-pad mt-2"><h3>Текущий пакет</h3><p class="muted">${esc(packageLabel(user))}</p><p class="small muted">Лимит активных объявлений: ${db.tariffs[user.package]?.listingsLimit || '—'}. Пакет привязан к компании.</p></div></div>`;
+  return `<div>${notice('info', apiEnabled ? 'Подписка использует существующие пакеты Базовый и Премиум. Демо-активация через backend без реальной оплаты; цены пока не фиксируются.' : 'Подписка использует существующие пакеты Базовый и Премиум. Это демо-активация без реальной оплаты; цены пока не фиксируются.')}<div class="mt-2">${packageCards('dashboard')}</div><div class="card card-pad mt-2"><h3>Текущая подписка</h3><p class="muted">${esc(packageLabel(user))}</p><p class="small muted">Лимит активных объявлений: ${db.tariffs[user.package]?.listingsLimit || '—'}. Пакет привязан к компании.</p></div></div>`;
 }
 function dashboardPayments(user) {
   const payments = db.payments.filter(payment => payment.userId === user.id);
@@ -715,7 +783,9 @@ function partnerPage() {
   return `<div class="page"><div class="container">${pageHead('Кабинет партнёра', `${user.name} • ${user.region || 'Рыбинск'}`, '<span class="badge badge-green">Партнёр платформы</span>')}<div class="stat-grid"><div class="card stat-card"><b>${requests.length}</b><span>заявок</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'new').length}</b><span>новых</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'accepted').length}</b><span>в работе</span></div><div class="card stat-card"><b>${requests.filter(request => request.status === 'completed').length}</b><span>завершено</span></div></div><div class="card data-card"><div class="data-card-head"><div><h2>Входящие заявки</h2><p class="small muted">Услуги, заказанные через сделки</p></div></div>${requests.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Услуга / сделка</th><th>Клиент</th><th>Статус</th><th>Действия</th></tr></thead><tbody>${requests.map(request => { const deal = getDeal(request.dealId); const listing = getListing(deal?.listingId); const client = getUser(deal?.buyerId); return `<tr><td><span class="table-title">${esc(partnerServiceLabel(request.service))}</span><span class="table-sub">${esc(listing?.title || request.dealId)}</span>${request.comment ? `<span class="table-sub request-comment">${esc(request.comment)}</span>` : ''}</td><td>${esc(client?.legalName || client?.name || 'Клиент')}</td><td><span class="badge ${request.status === 'completed' ? 'badge-green' : request.status === 'new' ? 'badge-orange' : 'badge-blue'}">${esc(partnerStatusLabel(request.status))}</span></td><td><div class="admin-actions">${request.status === 'new' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="accepted">Принять</button>` : ''}${request.status === 'accepted' ? `<button class="btn btn-sm btn-primary" data-action="partner-request-status" data-id="${esc(request.id)}" data-status="completed">Завершить</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>` : emptyState('Заявок пока нет', 'Новые заявки от компаний будут появляться здесь.')}</div></div></div>`;
 }
 function packagesPage() {
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Пакеты' }])}${pageHead('Пакеты услуг для компаний', 'Публикация в пределах пакета. Отдельной оплаты за размещение постов нет.')}${notice('info', apiEnabled ? 'Цены пока не фиксируются. Демо-активация через backend без реальной оплаты.' : 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div><div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
+  const user = currentUser();
+  const subscriptionPanel = user?.role === 'company' ? `<div class="card card-pad mt-3"><h3>Ваша подписка</h3><p class="muted">${esc(packageLabel(user))}</p><a class="btn btn-outline btn-sm" href="#/dashboard/packages">Управление пакетом</a></div>` : '';
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Подписка' }])}${pageHead('Подписка и пакеты услуг для компаний', 'Подписка использует существующие пакеты Базовый и Премиум. Реальная оплата не подключена.')}${notice('info', apiEnabled ? 'Цены пока не фиксируются. Демо-активация через backend без реальной оплаты.' : 'Цены пока не фиксируются. Демо-кнопки активируют пакет без реальной оплаты.')}<div class="mt-3">${packageCards()}</div>${subscriptionPanel}<div class="card card-pad mt-3"><h3>Что входит в сервисы</h3><div class="grid-3 mt-2"><div><b>Договор</b><p class="small muted">Шаблоны sale / rent и акты</p></div><div><b>Партнёры</b><p class="small muted">Доставка, аудит, инструктаж</p></div><div><b>Контроль</b><p class="small muted">Замеры и фото-/видео-фиксация</p></div></div></div></div></div>`;
 }
 function instructionsPage() {
   const articles = CONTENT_ITEMS.filter(item => item.kind === 'article');
@@ -876,6 +946,7 @@ function render() {
   if (route === 'home') content = homePage();
   else if (route === 'catalog') content = catalogPage(segments);
   else if (route === 'listing') content = listingPage(segments[1]);
+  else if (route === 'cart') content = cartPage();
   else if (route === 'publish') content = publishPage();
   else if (route === 'dashboard') content = dashboardPage(segments[1] || 'overview');
   else if (route === 'deal') content = dealPage(segments[1]);
@@ -1154,12 +1225,15 @@ document.addEventListener('click', event => {
   }
   else if (action === 'reset-demo') {
     if (!window.confirm('Сбросить все демо-данные и вернуть исходный набор?')) return;
-    if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } storageRemove(DB_KEY); storageRemove(SESSION_KEY); db = defaultDB(); session = null; ui.filters = defaultFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
+    if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } storageRemove(DB_KEY); storageRemove(SESSION_KEY); storageRemove(CART_KEY); cart = []; db = defaultDB(); session = null; ui.filters = defaultFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
   }
   else if (action === 'catalog-section') { const section = ['equipment', 'materials', 'specialists'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; ui.filters = { ...defaultFilters(), section }; navigate(section === 'specialists' ? `/catalog/${section}` : `/catalog/${section}/sale`); }
   else if (action === 'catalog-deal-type') { const section = ['equipment', 'materials'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; const type = ['purchase', 'sale', 'rent'].includes(element.dataset.type) ? element.dataset.type : 'sale'; ui.filters = { ...ui.filters, section, type }; navigate(`/catalog/${section}/${type}`); }
   else if (action === 'category-filter') { ui.filters = { ...defaultFilters(), section: 'equipment', category: element.dataset.category }; navigate('/catalog/equipment/sale'); }
   else if (action === 'reset-filters') { const section = element.dataset.section || ui.filters.section || 'equipment'; const type = element.dataset.type || ui.filters.type || 'sale'; ui.filters = { ...defaultFilters(), section, type }; navigate(`/catalog/${section}/${type}`); render(); }
+  else if (action === 'toggle-cart') toggleCart(element.dataset.id);
+  else if (action === 'remove-cart') removeFromCart(element.dataset.id);
+  else if (action === 'clear-cart') clearCart();
   else if (action === 'respond-listing') startDeal(element.dataset.id, false);
   else if (action === 'question-listing') startDeal(element.dataset.id, true);
   else if (action === 'choose-package') choosePackage(element.dataset.package);
@@ -1250,6 +1324,7 @@ document.addEventListener('submit', event => {
     const fileInput = form.querySelector('input[type="file"]');
     const listing = {
       id: uid('l'), ownerId: user.id, ...payload,
+      promotion: payload.type !== 'purchase' && Boolean(data.get('promotion')) ? 'demo' : null,
       photoCount: Math.max(3, fileInput?.files?.length || 0), video: false, status: 'pending', createdAt: today()
     };
     db.listings.unshift(listing); saveDB(); toast('Объявление отправлено на модерацию'); navigate('/dashboard/listings');
