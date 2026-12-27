@@ -151,7 +151,7 @@ let db = (() => {
 let session = (() => {
   try { return JSON.parse(storageGet(SESSION_KEY)); } catch (error) { return null; }
 })();
-const defaultFilters = () => ({ section: 'equipment', q: '', type: 'all', category: '', condition: '', location: '', minPrice: '', maxPrice: '', sort: 'date' });
+const defaultFilters = () => ({ section: 'equipment', q: '', type: 'sale', category: '', condition: '', location: '', minPrice: '', maxPrice: '', sort: 'date' });
 const ui = { filters: defaultFilters(), lastRoute: '' };
 
 const API_TOKEN_KEY = 'oborotaktiv_api_token';
@@ -190,7 +190,11 @@ function statusBadge(status, kind = 'listing') {
   const [label, color] = kind === 'deal' ? dealStatus(status) : listingStatus(status);
   return `<span class="badge badge-${color}">${esc(label)}</span>`;
 }
+function listingTypeLabel(type) {
+  return ({ purchase: 'Покупка', sale: 'Продажа', rent: 'Аренда' })[type] || 'Объявление';
+}
 function priceLabel(listing) {
+  if (listing.type === 'purchase') return `Бюджет: ${money(listing.price)}`;
   return listing.type === 'rent' ? `${money(listing.price)}<small> / ${esc(listing.rentPeriod || 'мес.')}</small>` : money(listing.price);
 }
 function packageLabel(user) {
@@ -263,7 +267,7 @@ function listingCard(listing) {
   const [statusLabel, statusColor] = listingStatus(listing.status);
   return `<article class="listing-card">
     <a href="#/listing/${esc(listing.id)}" aria-label="${esc(listing.title)}">
-      <div class="listing-art ${listing.type === 'rent' ? 'art-rent' : 'art-sale'}">${machineArt(listing)}<span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'} art-label">${listing.type === 'rent' ? 'Аренда' : 'Продажа'}</span><span class="art-photo-count">${icon('eye', 13)} ${listing.photoCount || 3}</span></div>
+      <div class="listing-art ${listing.type === 'rent' ? 'art-rent' : listing.type === 'purchase' ? 'art-purchase' : 'art-sale'}">${machineArt(listing)}<span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'} art-label">${listingTypeLabel(listing.type)}</span><span class="art-photo-count">${icon('eye', 13)} ${listing.photoCount || 3}</span></div>
     </a>
     <div class="listing-body">
       <div>${statusBadge(listing.status)} <span class="tag">${esc(listing.category)}</span> <span class="tag">${esc(listing.condition)}</span></div>
@@ -289,7 +293,6 @@ function header() {
       <a class="${['instructions', 'materials'].includes(route) ? 'active' : ''}" href="#/instructions">Инструкции</a>
       <a class="${route === 'documents' ? 'active' : ''}" href="#/documents">Документы</a>
       <a class="${route === 'packages' ? 'active' : ''}" href="#/packages">Пакеты</a>
-      <a class="${route === 'catalog' && routeSegments[1] === 'specialists' ? 'active' : ''}" href="#/catalog/specialists" data-action="catalog-section" data-section="specialists">Специалисты</a>
       ${user ? `<a class="${route === 'dashboard' && routeSegments[1] === 'deals' ? 'active' : ''}" href="#/dashboard/deals">Мои заказы</a>` : ''}
       ${user && user.role === 'admin' ? '<a class="admin-panel-link" href="#/admin">Админ-панель</a>' : ''}
       ${user ? `<a class="mobile-cabinet-link" href="${cabinetHref}">${icon('user', 16)} Личный кабинет</a><button class="mobile-logout-link" data-action="logout">Выйти</button>` : '<a class="mobile-auth-link" href="#/auth">Войти / регистрация</a>'}
@@ -340,13 +343,13 @@ function homePage() {
     { name: 'Энергетическое оборудование', icon: 'money', text: 'Генераторы, компрессоры' },
     { name: 'Складское / Логистическое', icon: 'truck', text: 'Погрузчики и техника' },
   ];
-  return `<section class="hero"><div class="container hero-inner"><span class="hero-kicker">${icon('map', 14)} Ярославская область • продажа и аренда</span><h1>Оборудование и материалы<br><span>в одном месте</span></h1><p>Продажа и аренда оборудования и материалов для бизнеса. Верифицированные компании, безопасность сделок и сервисы партнёров.</p><form class="hero-search" data-form="home-search"><div class="search-field">${icon('search', 21)}<input name="q" placeholder="Например, экскаватор, ткань или генератор" aria-label="Поиск оборудования и материалов"></div><select name="section" aria-label="Раздел каталога"><option value="equipment">Оборудование</option><option value="materials">Материалы</option></select><select name="type" aria-label="Тип сделки"><option value="all">Продажа и аренда</option><option value="sale">Продажа</option><option value="rent">Аренда</option></select><button class="btn btn-primary btn-lg" type="submit">Найти ${icon('arrow', 17)}</button></form><div class="hero-stats"><div class="hero-stat"><b>${active.length}</b><span>активных объявлений</span></div><div class="hero-stat"><b>${db.users.filter(user => user.role === 'company' && user.verified).length}</b><span>верифицированных компаний</span></div><div class="hero-stat"><b>4</b><span>ключевые категории</span></div></div><div class="hero-note">${icon('shield', 16)} Компании отображаются обезличенно до начала сделки</div></div></section>
+  return `<section class="hero"><div class="container hero-inner"><span class="hero-kicker">${icon('map', 14)} Ярославская область • покупка, продажа и аренда</span><h1>Оборудование и материалы<br><span>в одном месте</span></h1><p>Покупка, продажа и аренда оборудования и материалов для бизнеса. Верифицированные компании, безопасность сделок и сервисы партнёров.</p><form class="hero-search" data-form="home-search"><div class="search-field">${icon('search', 21)}<input name="q" placeholder="Например, экскаватор, ткань или генератор" aria-label="Поиск оборудования и материалов"></div><select name="section" aria-label="Раздел каталога"><option value="equipment">Оборудование</option><option value="materials">Материалы</option></select><select name="type" aria-label="Тип предложения"><option value="sale" selected>Продажа</option><option value="purchase">Покупка</option><option value="rent">Аренда</option></select><button class="btn btn-primary btn-lg" type="submit">Найти ${icon('arrow', 17)}</button></form><div class="hero-stats"><div class="hero-stat"><b>${active.length}</b><span>активных объявлений</span></div><div class="hero-stat"><b>${db.users.filter(user => user.role === 'company' && user.verified).length}</b><span>верифицированных компаний</span></div><div class="hero-stat"><b>4</b><span>ключевые категории</span></div></div><div class="hero-note">${icon('shield', 16)} Компании отображаются обезличенно до начала сделки</div></div></section>
   <div class="container page">
     <section class="section"><div class="section-head"><div><h2>Популярные категории</h2><p>Оборудование для производства и строительства</p></div><a class="btn btn-ghost btn-sm" href="#/catalog">Весь каталог ${icon('arrow', 15)}</a></div><div class="category-grid">${categories.map(category => { const count = active.filter(listing => listing.category === category.name).length; return `<a class="category-card" href="#/catalog" data-action="category-filter" data-category="${esc(category.name)}"><div class="category-icon">${icon(category.icon, 22)}</div><b>${esc(category.name)}</b><span>${count ? `${count} объявлений` : 'Скоро пополнение'}</span></a>`; }).join('')}</div></section>
     <section class="section"><div class="section-head"><div><h2>Свежие объявления</h2><p>Актуальные предложения от верифицированных компаний</p></div><a class="btn btn-outline btn-sm" href="#/catalog">Смотреть все ${icon('arrow', 15)}</a></div><div class="listing-grid">${active.slice(0, 3).map(listingCard).join('')}</div></section>
     <section class="section"><div class="section-head"><div><h2>Как это работает</h2><p>Прозрачный процесс от поиска до передачи оборудования</p></div></div><div class="how-grid"><div class="card how-card"><div class="how-number">1</div><h3>Найдите оборудование</h3><p>Используйте полнотекстовый поиск и фильтры по категории, цене, состоянию и характеристикам.</p></div><div class="card how-card"><div class="how-number">2</div><h3>Обсудите сделку</h3><p>Откликнитесь на объявление и продолжите общение в защищённом чате сделки.</p></div><div class="card how-card"><div class="how-number">3</div><h3>Зафиксируйте передачу</h3><p>Договор, оплата, замеры и фото-/видео-фиксация помогают минимизировать споры.</p></div></div></section>
     <section class="section"><div class="section-head"><div><h2>Пакеты для компаний</h2><p>Публикация в пределах пакета. Отдельная оплата за размещение постов отсутствует.</p></div><a class="btn btn-ghost btn-sm" href="#/packages">Подробнее ${icon('arrow', 15)}</a></div>${packageCards()}</section>
-    <section class="card card-pad notice notice-info" style="align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>Есть оборудование или материалы для продажи и аренды?</b><div class="small mt-1">Опубликуйте объявление в личном кабинете компании.</div></div><a class="btn btn-primary" href="#/publish">Разместить объявление ${icon('arrow', 16)}</a></section>
+    <section class="card card-pad notice notice-info" style="align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>Есть оборудование или материалы для покупки, продажи или аренды?</b><div class="small mt-1">Опубликуйте объявление в личном кабинете компании.</div></div><a class="btn btn-primary" href="#/publish">Разместить объявление ${icon('arrow', 16)}</a></section>
   </div>`;
 }
 
@@ -364,27 +367,34 @@ function categoryOptions(selected = '', section = 'all') {
     .sort((a, b) => a.localeCompare(b, 'ru'));
   return `<option value="">Все категории</option>${categories.map(category => `<option value="${esc(category)}" ${selected === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}`;
 }
+const DEAL_TYPE_OPTIONS = [['purchase', 'Покупка'], ['sale', 'Продажа'], ['rent', 'Аренда']];
 function catalogSections(active) {
   const items = [['equipment', 'Оборудование'], ['materials', 'Материалы'], ['specialists', 'Специалисты']];
   return `<nav class="catalog-sections" aria-label="Разделы каталога">${items.map(([key, label]) => `<a class="${active === key ? 'active' : ''}" href="#/catalog/${key}" data-action="catalog-section" data-section="${key}">${label}</a>`).join('')}</nav>`;
+}
+function catalogDealTabs(section, active) {
+  return `<nav class="catalog-deal-tabs" aria-label="Тип предложения">${DEAL_TYPE_OPTIONS.map(([key, label]) => `<a class="${active === key ? 'active' : ''}" href="#/catalog/${section}/${key}" data-action="catalog-deal-type" data-section="${section}" data-type="${key}">${label}</a>`).join('')}</nav>`;
 }
 function specialistsPage() {
   return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: 'Специалисты' }])}${catalogSections('specialists')}${pageHead('Специалисты', 'Профили специалистов и их услуги')}${notice('info', 'Формат раздела и фильтры по специальности, занятости и опыту работы будут согласованы отдельно.')}${emptyState('Раздел специалистов готовится', 'Пока здесь нет профилей. Каталог оборудования и материалов доступен во вкладках выше.', '<a class="btn btn-outline" href="#/catalog/equipment">Вернуться к оборудованию</a>')}</div></div>`;
 }
 function catalogPage(segments) {
   const requested = segments[1] || '';
+  const legacyType = ['purchase', 'sale', 'rent'].includes(requested) ? requested : '';
   const section = ['equipment', 'materials', 'specialists'].includes(requested) ? requested : 'equipment';
   if (section === 'specialists') return specialistsPage();
-  if (ui.filters.section !== section) ui.filters = { ...defaultFilters(), section };
+  const requestedType = ['purchase', 'sale', 'rent'].includes(segments[2]) ? segments[2] : legacyType;
+  if (ui.filters.section !== section) ui.filters = { ...defaultFilters(), section, type: requestedType || 'sale' };
   ui.filters.section = section;
-  if (requested === 'sale' || requested === 'rent' || ['sale', 'rent'].includes(segments[2])) ui.filters.type = requested === 'rent' || segments[2] === 'rent' ? 'rent' : 'sale';
+  if (requestedType) ui.filters.type = requestedType;
+  if (!['purchase', 'sale', 'rent'].includes(ui.filters.type)) ui.filters.type = 'sale';
   const filters = ui.filters;
+  const type = filters.type;
   const query = filters.q.trim().toLowerCase();
-  let listings = db.listings.filter(listing => listing.status === 'active');
+  let listings = db.listings.filter(listing => listing.status === 'active' && listing.type === type);
   listings = listings.filter(listing => section === 'materials' ? listing.category === 'Материалы' : listing.category !== 'Материалы');
   if (section === 'materials') filters.category = 'Материалы';
   else if (filters.category === 'Материалы') filters.category = '';
-  if (filters.type !== 'all') listings = listings.filter(listing => listing.type === filters.type);
   if (filters.category) listings = listings.filter(listing => listing.category === filters.category);
   if (filters.condition) listings = listings.filter(listing => listing.condition === filters.condition);
   if (filters.location) listings = listings.filter(listing => String(listing.location || '').toLowerCase() === filters.location.toLowerCase());
@@ -395,22 +405,26 @@ function catalogPage(segments) {
   else if (filters.sort === 'price-desc') listings.sort((a, b) => b.price - a.price);
   else listings.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const sectionTitle = section === 'materials' ? 'Материалы' : 'Оборудование';
-  const title = filters.type === 'sale' ? `Продажа ${section === 'materials' ? 'материалов' : 'оборудования'}` : filters.type === 'rent' ? `Аренда ${section === 'materials' ? 'материалов' : 'оборудования'}` : sectionTitle;
-  const hasAnyMaterials = db.listings.some(listing => listing.status === 'active' && listing.category === 'Материалы');
-  const emptyAction = section === 'materials' && !hasAnyMaterials ? '<a class="btn btn-primary" href="#/publish">+ Добавить объявление</a>' : '<button class="btn btn-outline" data-action="reset-filters" data-section="' + section + '">Сбросить фильтры</button>';
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: sectionTitle }])}${catalogSections(section)}<div class="catalog-layout">
+  const noun = section === 'materials' ? 'материалов' : 'оборудования';
+  const typeLabel = listingTypeLabel(type);
+  const title = type === 'purchase' ? `Заявки на покупку ${noun}` : type === 'sale' ? `Продажа ${noun}` : `Аренда ${noun}`;
+  const hasAnyOfType = db.listings.some(listing => listing.status === 'active' && listing.type === type && (section === 'materials' ? listing.category === 'Материалы' : listing.category !== 'Материалы'));
+  const emptyAction = !hasAnyOfType ? `<a class="btn btn-primary" href="#/publish?type=${type}">${type === 'purchase' ? '+ Добавить заявку' : '+ Добавить объявление'}</a>` : `<button class="btn btn-outline" data-action="reset-filters" data-section="${section}" data-type="${type}">Сбросить фильтры</button>`;
+  const emptyTitle = type === 'purchase' && !hasAnyOfType ? 'Заявок на покупку пока нет' : 'Ничего не найдено';
+  const emptyText = !hasAnyOfType ? type === 'purchase' ? 'Опубликуйте заявку с требуемым оборудованием или материалом и бюджетом.' : section === 'materials' ? 'Опубликуйте ткань, металл или другой материал обычным объявлением.' : 'Попробуйте изменить запрос или сбросить фильтры.' : 'Попробуйте изменить запрос или сбросить фильтры.';
+  const badgeText = type === 'purchase' ? 'Заявки покупателей' : type === 'rent' ? 'Предложения об аренде' : 'Предложения о продаже';
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: sectionTitle, href: `#/catalog/${section}/${type}` }, { label: typeLabel }])}${catalogSections(section)}${catalogDealTabs(section, type)}<div class="catalog-layout">
     <aside class="card filters"><h3>${icon('filter', 17)} Фильтры</h3><form data-form="catalog-filters">
-      <input type="hidden" name="section" value="${section}">
+      <input type="hidden" name="section" value="${section}"><input type="hidden" name="type" value="${type}">
       <div class="filter-group"><label for="filter-q">Поиск</label><input id="filter-q" name="q" value="${esc(filters.q)}" placeholder="Название или описание"></div>
-      <div class="filter-group"><label for="filter-type">Тип предложения</label><select id="filter-type" name="type"><option value="all" ${filters.type === 'all' ? 'selected' : ''}>Продажа и аренда</option><option value="sale" ${filters.type === 'sale' ? 'selected' : ''}>Продажа</option><option value="rent" ${filters.type === 'rent' ? 'selected' : ''}>Аренда</option></select></div>
       ${section === 'equipment' ? `<div class="filter-group"><label for="filter-category">Категория</label><select id="filter-category" name="category">${categoryOptions(filters.category, 'equipment')}</select></div>` : '<div class="filter-group"><span class="tag">Категория: Материалы</span></div>'}
       <div class="filter-group"><label for="filter-location">Город</label><select id="filter-location" name="location">${locationOptions(filters.location)}</select></div>
       <div class="filter-group"><label for="filter-condition">Состояние</label><select id="filter-condition" name="condition"><option value="">Любое</option>${['Новое', 'Б/у', 'После ремонта'].map(value => `<option ${filters.condition === value ? 'selected' : ''}>${value}</option>`).join('')}</select></div>
-      <div class="filter-group"><label>Цена, ₽</label><div class="price-inputs"><input name="minPrice" type="number" min="0" placeholder="от" value="${esc(filters.minPrice)}"><input name="maxPrice" type="number" min="0" placeholder="до" value="${esc(filters.maxPrice)}"></div></div>
+      <div class="filter-group"><label>${type === 'purchase' ? 'Бюджет' : 'Цена'}, ₽</label><div class="price-inputs"><input name="minPrice" type="number" min="0" placeholder="от" value="${esc(filters.minPrice)}"><input name="maxPrice" type="number" min="0" placeholder="до" value="${esc(filters.maxPrice)}"></div></div>
       <div class="filter-group"><label for="filter-sort">Сортировка</label><select id="filter-sort" name="sort"><option value="date" ${filters.sort === 'date' ? 'selected' : ''}>По дате</option><option value="price-asc" ${filters.sort === 'price-asc' ? 'selected' : ''}>Цена: по возрастанию</option><option value="price-desc" ${filters.sort === 'price-desc' ? 'selected' : ''}>Цена: по убыванию</option></select></div>
-      <button class="btn btn-primary btn-block" type="submit">Применить</button><button class="btn btn-ghost btn-block mt-1" type="button" data-action="reset-filters" data-section="${section}">Сбросить</button>
+      <button class="btn btn-primary btn-block" type="submit">Применить</button><button class="btn btn-ghost btn-block mt-1" type="button" data-action="reset-filters" data-section="${section}" data-type="${type}">Сбросить</button>
     </form></aside>
-    <section><div class="catalog-toolbar"><div><h1>${esc(title)}</h1><p>Найдено: ${listings.length} • География: Ярославская область${filters.location ? ' • ' + esc(filters.location) : ''}</p></div><span class="badge ${section === 'materials' ? 'badge-blue' : 'badge-green'}">${section === 'materials' ? 'Продажа и аренда материалов' : `${icon('shield', 13)} Верифицированные компании`}</span></div>${listings.length ? `<div class="catalog-list">${listings.map(listingCard).join('')}</div>` : emptyState(section === 'materials' && !hasAnyMaterials ? 'В материалах пока нет объявлений' : 'Ничего не найдено', section === 'materials' && !hasAnyMaterials ? 'Опубликуйте ткань, металл или другой материал обычным объявлением.' : 'Попробуйте изменить запрос или сбросить фильтры.', emptyAction)}</section>
+    <section><div class="catalog-toolbar"><div><h1>${esc(title)}</h1><p>Найдено: ${listings.length} • География: Ярославская область${filters.location ? ' • ' + esc(filters.location) : ''}</p></div><span class="badge ${section === 'materials' ? 'badge-blue' : 'badge-green'}">${type === 'purchase' ? badgeText : `${icon('shield', 13)} ${badgeText}`}</span></div>${listings.length ? `<div class="catalog-list">${listings.map(listingCard).join('')}</div>` : emptyState(emptyTitle, emptyText, emptyAction)}</section>
   </div></div></div>`;
 }
 
@@ -424,12 +438,14 @@ function listingPage(id) {
   const canSeeContacts = isOwner || (deal && user);
   const specs = listing.specs || {};
   const isMaterial = listing.category === 'Материалы';
+  const isPurchase = listing.type === 'purchase';
+  const listingSection = isMaterial ? 'materials' : 'equipment';
   const specLabels = { manufacturer: 'Производитель', year: 'Год выпуска', power: 'Мощность', weight: 'Масса / грузоподъёмность', dimensions: 'Габариты', voltage: 'Напряжение', fuel: 'Топливо', pressure: 'Давление', cnc: 'ЧПУ', materialType: 'Тип материала', composition: 'Состав / материал', size: 'Размер / расфасовка' };
-  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: isMaterial ? '#/catalog/materials' : '#/catalog/equipment' }, { label: listing.title }])}<div class="detail-layout">
-    <div><div class="card gallery"><div class="gallery-main ${listing.type === 'rent' ? 'art-rent' : 'art-sale'}">${machineArt(listing, true)}</div><div class="gallery-thumbs">${[1, 2, 3].map(number => `<div class="gallery-thumb">${icon('eye', 19)}<span class="tiny">Фото ${number}</span></div>`).join('')}<span class="tiny muted" style="align-self:center;margin-left:auto">Демонстрационная галерея</span></div></div>
-      <div class="card detail-body mt-2"><div>${statusBadge(listing.status)} <span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'}">${listing.type === 'rent' ? 'Аренда' : 'Продажа'}</span></div><h1>${esc(listing.title)}</h1><div class="detail-price">${priceLabel(listing)}</div><div class="listing-meta"><span>${icon('map', 15)} ${esc(listing.location)}</span><span>${icon('equipment', 15)} ${esc(listing.condition)}</span>${listing.delivery ? `<span>${icon('truck', 15)} Доставка возможна</span>` : ''}</div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Описание</h3><p class="muted">${esc(listing.description)}</p><h3 class="mt-3">${isMaterial ? 'Характеристики материала' : 'Технические характеристики'}</h3><table class="spec-table">${Object.entries(specs).map(([key, value]) => `<tr><td>${esc(specLabels[key] || key)}</td><td>${esc(value)}</td></tr>`).join('')}</table><div class="mt-2">${!isMaterial && listing.instruction ? '<span class="tag">Есть инструктаж</span>' : ''} ${!isMaterial && listing.docs ? '<span class="tag">Есть документация</span>' : ''} ${listing.video ? '<span class="tag">Есть видео</span>' : ''}</div></div>
+  return `<div class="page"><div class="container">${breadcrumb([{ label: 'Главная', href: '#/home' }, { label: 'Каталог', href: '#/catalog/equipment' }, { label: isMaterial ? 'Материалы' : 'Оборудование', href: `#/catalog/${listingSection}/${listing.type}` }, { label: listingTypeLabel(listing.type) }, { label: listing.title }])}<div class="detail-layout">
+    <div><div class="card gallery"><div class="gallery-main ${listing.type === 'rent' ? 'art-rent' : listing.type === 'purchase' ? 'art-purchase' : 'art-sale'}">${machineArt(listing, true)}</div><div class="gallery-thumbs">${[1, 2, 3].map(number => `<div class="gallery-thumb">${icon('eye', 19)}<span class="tiny">Фото ${number}</span></div>`).join('')}<span class="tiny muted" style="align-self:center;margin-left:auto">Демонстрационная галерея</span></div></div>
+      <div class="card detail-body mt-2"><div>${statusBadge(listing.status)} <span class="badge ${listing.type === 'rent' ? 'badge-blue' : 'badge-gray'}">${listingTypeLabel(listing.type)}</span></div><h1>${esc(listing.title)}</h1><div class="detail-price">${priceLabel(listing)}</div><div class="listing-meta"><span>${icon('map', 15)} ${esc(listing.location)}</span><span>${icon('equipment', 15)} ${esc(listing.condition)}</span>${listing.delivery ? `<span>${icon('truck', 15)} Доставка возможна</span>` : ''}</div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Описание</h3><p class="muted">${esc(listing.description)}</p><h3 class="mt-3">${isMaterial ? 'Характеристики материала' : 'Технические характеристики'}</h3><table class="spec-table">${Object.entries(specs).map(([key, value]) => `<tr><td>${esc(specLabels[key] || key)}</td><td>${esc(value)}</td></tr>`).join('')}</table><div class="mt-2">${!isMaterial && listing.instruction ? '<span class="tag">Есть инструктаж</span>' : ''} ${!isMaterial && listing.docs ? '<span class="tag">Есть документация</span>' : ''} ${listing.video ? '<span class="tag">Есть видео</span>' : ''}</div></div>
     </div>
-    <aside><div class="card sidebar-card"><div class="company-block"><div class="avatar">${esc(initials(owner ? owner.display : 'К'))}</div><div><b>${esc(owner ? owner.display : 'Компания')}</b><p>${esc(companyLabel(owner, false))}</p>${owner && owner.verified ? `<span class="badge badge-green mt-1">${icon('shield', 12)} Верифицирована</span>` : ''}</div></div>${canSeeContacts && owner ? `<div class="notice notice-success mt-2"><div><b>Контакты компании</b><br>${esc(owner.legalName || owner.name)}<br>${esc(owner.email || '')}<br>${esc(owner.phone || '')}</div></div>` : `<div class="notice notice-info mt-2"><div>${icon('lock', 16)} Реальное название и контакты раскроются после отклика или создания сделки.</div></div>`}<div class="sidebar-actions">${deal ? `<a class="btn btn-primary btn-block" href="#/deal/${esc(deal.id)}">Открыть сделку ${icon('arrow', 16)}</a><a class="btn btn-outline btn-block" href="#/chat/${esc(deal.id)}">${icon('chat', 16)} Перейти в чат</a>` : isOwner ? `<a class="btn btn-primary btn-block" href="#/dashboard/listings">Управление объявлением</a>` : `<button class="btn btn-primary btn-block" data-action="respond-listing" data-id="${esc(listing.id)}">Откликнуться ${icon('arrow', 16)}</button><button class="btn btn-outline btn-block" data-action="question-listing" data-id="${esc(listing.id)}">${icon('chat', 16)} Задать вопрос</button>`}</div></div>
+    <aside><div class="card sidebar-card"><div class="company-block"><div class="avatar">${esc(initials(owner ? owner.display : 'К'))}</div><div><b>${esc(owner ? owner.display : 'Компания')}</b><p>${esc(companyLabel(owner, false))}</p>${owner && owner.verified ? `<span class="badge badge-green mt-1">${icon('shield', 12)} Верифицирована</span>` : ''}</div></div>${canSeeContacts && owner ? `<div class="notice notice-success mt-2"><div><b>Контакты компании</b><br>${esc(owner.legalName || owner.name)}<br>${esc(owner.email || '')}<br>${esc(owner.phone || '')}</div></div>` : `<div class="notice notice-info mt-2"><div>${icon('lock', 16)} Реальное название и контакты раскроются после отклика или создания сделки.</div></div>`}<div class="sidebar-actions">${deal ? `<a class="btn btn-primary btn-block" href="#/deal/${esc(deal.id)}">Открыть сделку ${icon('arrow', 16)}</a><a class="btn btn-outline btn-block" href="#/chat/${esc(deal.id)}">${icon('chat', 16)} Перейти в чат</a>` : isOwner ? `<a class="btn btn-primary btn-block" href="#/dashboard/listings">${isPurchase ? 'Управление заявкой' : 'Управление объявлением'}</a>` : `<button class="btn btn-primary btn-block" data-action="respond-listing" data-id="${esc(listing.id)}">${isPurchase ? 'Предложить товар' : 'Откликнуться'} ${icon('arrow', 16)}</button><button class="btn btn-outline btn-block" data-action="question-listing" data-id="${esc(listing.id)}">${icon('chat', 16)} Задать вопрос</button>`}</div></div>
       <div class="card sidebar-card"><h3 class="mb-1">Безопасность сделки</h3><p class="small muted">${isMaterial ? 'Фиксируйте условия поставки, количество и состояние материала. Это помогает минимизировать споры.' : 'Фиксируйте этапы, документы, замеры и состояние оборудования. Это помогает минимизировать споры о браке.'}</p><ul class="feature-list"><li>${icon('check', 15)} ${isMaterial ? 'Описание и условия поставки' : 'Договор и акт приёма-передачи'}</li><li>${icon('check', 15)} Фото- и видео-фиксация</li><li>${icon('check', 15)} Чат внутри платформы</li></ul></div>
       ${listing.type === 'rent' ? `<div class="card sidebar-card"><h3 class="mb-1">Аренда под контролем</h3><p class="small muted">В сделке будут даты договора, стоимость, день перевода и напоминания о платежах.</p></div>` : ''}
     </aside>
@@ -452,7 +468,7 @@ function listingPayloadFromForm(data) {
       : { manufacturer: String(data.get('manufacturer') || ''), year: String(data.get('year') || ''), power: String(data.get('power') || ''), dimensions: String(data.get('dimensions') || '') },
     price: Number(data.get('price') || 0),
     rentPeriod: typeValue === 'rent' ? String(data.get('rentPeriod') || 'мес.') : '',
-    deposit: Number(data.get('deposit') || 0),
+    deposit: typeValue === 'purchase' ? 0 : Number(data.get('deposit') || 0),
     location: String(data.get('location') || 'Рыбинск').trim(),
     delivery: Boolean(data.get('delivery')),
     instruction: isMaterial ? false : Boolean(data.get('instruction')),
@@ -462,9 +478,11 @@ function listingPayloadFromForm(data) {
 
 function updatePublishForm() {
   const form = $('form[data-form="publish-listing"]');
-  if (!form) return;
+  if (!form || typeof form.querySelector !== 'function') return;
   const category = $('#publish-category', form);
+  const type = $('#publish-type', form);
   const isMaterial = category?.value === 'Материалы';
+  const isPurchase = type?.value === 'purchase';
   const setGroup = (selector, hidden) => {
     $$(selector, form).forEach(field => {
       field.classList.toggle('hidden', hidden);
@@ -482,18 +500,23 @@ function updatePublishForm() {
   };
   setGroup('[data-publish-equipment]', isMaterial);
   setGroup('[data-publish-material]', !isMaterial);
+  setGroup('[data-publish-rent]', isPurchase);
   const subcategoryLabel = $('[data-publish-subcategory-label]', form);
   if (subcategoryLabel) subcategoryLabel.textContent = isMaterial ? 'Вид материала' : 'Подкатегория';
   const subcategory = $('#publish-subcategory', form);
   if (subcategory) subcategory.placeholder = isMaterial ? 'Например, текстиль' : 'Например, экскаваторы';
   const title = $('#publish-title', form);
-  if (title) title.placeholder = isMaterial ? 'Например, ткань для спецодежды' : 'Например, экскаватор CAT 320';
+  if (title) title.placeholder = isPurchase ? isMaterial ? 'Например, нужна ткань для спецодежды' : 'Например, нужен экскаватор CAT 320' : isMaterial ? 'Например, ткань для спецодежды' : 'Например, экскаватор CAT 320';
   const description = $('#publish-description', form);
-  if (description) description.placeholder = isMaterial ? 'Опишите состав, размер, расфасовку и условия сделки' : 'Опишите состояние, комплектацию и условия сделки';
+  if (description) description.placeholder = isPurchase ? 'Опишите требуемые характеристики, количество и бюджет' : isMaterial ? 'Опишите состав, размер, расфасовку и условия сделки' : 'Опишите состояние, комплектацию и условия сделки';
+  const conditionLabel = $('[data-publish-condition-label]', form);
+  if (conditionLabel) conditionLabel.textContent = isPurchase ? 'Желаемое состояние *' : 'Состояние *';
+  const priceLabel = $('[data-publish-price-label]', form);
+  if (priceLabel) priceLabel.textContent = isPurchase ? 'Бюджет покупателя, ₽ *' : 'Цена, ₽ *';
   const photosLabel = $('[data-publish-photos-label]', form);
-  if (photosLabel) photosLabel.textContent = isMaterial ? 'Фото материала *' : 'Фото оборудования *';
+  if (photosLabel) photosLabel.textContent = isPurchase ? 'Фото / референс *' : isMaterial ? 'Фото материала *' : 'Фото оборудования *';
   const categoryHint = $('[data-publish-category-hint]', form);
-  if (categoryHint) categoryHint.textContent = isMaterial ? 'Это обычное объявление о материале. Инструкции и договоры в него не добавляются.' : 'Выберите «Материалы», чтобы опубликовать ткань или другой материал.';
+  if (categoryHint) categoryHint.textContent = isPurchase ? isMaterial ? 'Заявка на покупку материала. Инструкции и договоры в неё не добавляются.' : 'Заявка на покупку оборудования. Продавцы смогут откликнуться.' : isMaterial ? 'Это обычное объявление о материале. Инструкции и договоры в него не добавляются.' : 'Выберите «Материалы», чтобы опубликовать ткань или другой материал.';
 }
 
 function publishPage() {
@@ -504,18 +527,20 @@ function publishPage() {
   if (!user.package || user.packageStatus !== 'active') return `<div class="page"><div class="container">${pageHead('Публикация объявления', 'Сначала выберите пакет')}${notice('info', 'Публикация возможна только при активном пакете. Отдельной оплаты за размещение поста нет.')}<div class="mt-3">${packageCards('dashboard')}</div></div></div>`;
   const tariff = db.tariffs[user.package];
   const used = db.listings.filter(listing => listing.ownerId === user.id && ['active', 'pending'].includes(listing.status)).length;
+  const requestedType = getRoute().query.get('type');
+  const selectedType = ['purchase', 'sale', 'rent'].includes(requestedType) ? requestedType : 'sale';
   return `<div class="page"><div class="container" style="max-width:900px">${breadcrumb([{ label: 'Кабинет', href: '#/dashboard' }, { label: 'Новое объявление' }])}${pageHead('Новое объявление', `Пакет ${tariff.name} • использовано ${used} из ${tariff.listingsLimit}`)}<form class="card form-card" data-form="publish-listing">
     ${notice('info', apiEnabled ? 'Объявление будет отправлено в backend на модерацию. Загрузка фото пока демонстрационная.' : 'Это фронтенд-прототип. Объявление попадёт на модерацию; реальная публикация и оплата пакета требуют backend.')}
     <div class="form-grid mt-2">
-      <div class="field"><label for="publish-type">Тип сделки *</label><select id="publish-type" name="type" required><option value="sale">Продажа</option><option value="rent">Аренда</option></select></div>
+      <div class="field"><label for="publish-type">Тип предложения *</label><select id="publish-type" name="type" required><option value="sale" ${selectedType === 'sale' ? 'selected' : ''}>Продажа</option><option value="rent" ${selectedType === 'rent' ? 'selected' : ''}>Аренда</option><option value="purchase" ${selectedType === 'purchase' ? 'selected' : ''}>Покупка (заявка)</option></select></div>
       <div class="field"><label for="publish-category">Категория *</label><select id="publish-category" name="category" required>${categoryOptions().replace('<option value="">Все категории</option>', '<option value="" disabled selected>Выберите категорию</option>')}</select><span class="field-hint" data-publish-category-hint>Выберите «Материалы», чтобы опубликовать ткань или другой материал.</span></div>
       <div class="field full"><label for="publish-subcategory"><span data-publish-subcategory-label>Подкатегория</span></label><input id="publish-subcategory" name="subcategory" placeholder="Например, экскаваторы"></div>
       <div class="field full"><label for="publish-title">Название объявления *</label><input id="publish-title" name="title" required placeholder="Например, экскаватор CAT 320"></div>
       <div class="field full"><label for="publish-description">Описание *</label><textarea id="publish-description" name="description" required placeholder="Опишите состояние, комплектацию и условия сделки"></textarea></div>
-      <div class="field"><label for="publish-condition">Состояние *</label><select id="publish-condition" name="condition" required><option>Новое</option><option>Б/у</option><option>После ремонта</option></select></div>
-      <div class="field"><label for="publish-price">Цена, ₽ *</label><input id="publish-price" name="price" type="number" min="0" required placeholder="450000"></div>
-      <div class="field"><label for="publish-period">Период аренды</label><select id="publish-period" name="rentPeriod"><option value="день">За день</option><option value="мес." selected>За месяц</option><option value="нед.">За неделю</option></select><span class="field-hint">Заполняется для аренды</span></div>
-      <div class="field"><label for="publish-deposit">Залог, ₽</label><input id="publish-deposit" name="deposit" type="number" min="0" placeholder="Необязательно"></div>
+      <div class="field"><label for="publish-condition"><span data-publish-condition-label>Состояние *</span></label><select id="publish-condition" name="condition" required><option>Новое</option><option>Б/у</option><option>После ремонта</option></select></div>
+      <div class="field"><label for="publish-price"><span data-publish-price-label>Цена, ₽ *</span></label><input id="publish-price" name="price" type="number" min="0" required placeholder="450000"></div>
+      <div class="field" data-publish-rent><label for="publish-period">Период аренды</label><select id="publish-period" name="rentPeriod"><option value="день">За день</option><option value="мес." selected>За месяц</option><option value="нед.">За неделю</option></select><span class="field-hint">Заполняется для аренды</span></div>
+      <div class="field" data-publish-rent><label for="publish-deposit">Залог, ₽</label><input id="publish-deposit" name="deposit" type="number" min="0" placeholder="Необязательно"></div>
       <div class="field" data-publish-equipment><label for="publish-manufacturer">Производитель</label><input id="publish-manufacturer" name="manufacturer" placeholder="Например, CAT"></div>
       <div class="field" data-publish-equipment><label for="publish-year">Год выпуска</label><input id="publish-year" name="year" type="number" min="1900" max="2026" placeholder="2018"></div>
       <div class="field" data-publish-equipment><label for="publish-power">Мощность</label><input id="publish-power" name="power" placeholder="150 л.с. / 11 кВт"></div>
@@ -588,7 +613,7 @@ function dashboardOverview(user) {
 }
 function dashboardListings(user) {
   const listings = userListings(user);
-  return `<div class="card data-card"><div class="data-card-head"><div><h2>Мои объявления</h2><p class="small muted">Статусы и модерация</p></div><a class="btn btn-primary btn-sm" href="#/publish">+ Добавить</a></div>${listings.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Объявление</th><th>Тип</th><th>Цена</th><th>Статус</th><th></th></tr></thead><tbody>${listings.map(listing => `<tr><td><span class="table-title">${esc(listing.title)}</span><span class="table-sub">${esc(listing.category)} • ${formatDate(listing.createdAt)}</span></td><td>${listing.type === 'rent' ? 'Аренда' : 'Продажа'}</td><td>${money(listing.price)}${listing.type === 'rent' ? ` / ${esc(listing.rentPeriod)}` : ''}</td><td>${statusBadge(listing.status)}</td><td><div class="admin-actions"><a class="btn btn-sm btn-outline" href="#/listing/${esc(listing.id)}">Открыть</a>${listing.status === 'active' ? `<button class="btn btn-sm btn-ghost" data-action="archive-listing" data-id="${esc(listing.id)}">В архив</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : emptyState('Объявлений пока нет', 'Опубликуйте первое объявление в пределах активного пакета.', '<a class="btn btn-primary btn-sm" href="#/publish">Создать объявление</a>')}</div>`;
+  return `<div class="card data-card"><div class="data-card-head"><div><h2>Мои объявления</h2><p class="small muted">Статусы и модерация</p></div><a class="btn btn-primary btn-sm" href="#/publish">+ Добавить</a></div>${listings.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Объявление</th><th>Тип</th><th>Цена / бюджет</th><th>Статус</th><th></th></tr></thead><tbody>${listings.map(listing => `<tr><td><span class="table-title">${esc(listing.title)}</span><span class="table-sub">${esc(listing.category)} • ${formatDate(listing.createdAt)}</span></td><td>${listingTypeLabel(listing.type)}</td><td>${priceLabel(listing)}</td><td>${statusBadge(listing.status)}</td><td><div class="admin-actions"><a class="btn btn-sm btn-outline" href="#/listing/${esc(listing.id)}">Открыть</a>${listing.status === 'active' ? `<button class="btn btn-sm btn-ghost" data-action="archive-listing" data-id="${esc(listing.id)}">В архив</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : emptyState('Объявлений пока нет', 'Опубликуйте первое объявление в пределах активного пакета.', '<a class="btn btn-primary btn-sm" href="#/publish">Создать объявление</a>')}</div>`;
 }
 function dashboardDeals(user) {
   const deals = userDeals(user);
@@ -624,6 +649,7 @@ function dealPage(id) {
   if (!deal) return notFoundPage();
   if (!user || (deal.sellerId !== user.id && deal.buyerId !== user.id && user.role !== 'admin')) return authRequiredPage('У вас нет доступа к этой сделке.');
   const listing = getListing(deal.listingId);
+  const isPurchaseListing = listing?.type === 'purchase';
   const seller = getUser(deal.sellerId);
   const buyer = getUser(deal.buyerId);
   const stages = [
@@ -639,7 +665,7 @@ function dealPage(id) {
   return `<div class="page"><div class="container">${breadcrumb([{ label: 'Мои заказы', href: '#/dashboard/deals' }, { label: `Заказ № ${deal.id}` }])}${pageHead(listing?.title || 'Сделка', `Договор № ${deal.id} • создан ${formatDate(deal.createdAt)}`, `<div class="deal-status"><span class="tiny muted">Статус заказа</span>${statusBadge(deal.status, 'deal')}</div>`)}<nav class="order-nav" aria-label="Разделы заказа"><button type="button" data-action="scroll-order" data-target="order-status">Статус</button><button type="button" data-action="scroll-order" data-target="order-finance">Финансы</button><button type="button" data-action="scroll-order" data-target="order-equipment">Оборудование</button><a href="#/chat/${esc(deal.id)}">Чат</a><button type="button" data-action="scroll-order" data-target="order-support">Поддержка</button></nav><div class="deal-layout">
     <div><div class="card card-pad" id="order-status"><div class="company-block"><div class="avatar">${icon('briefcase', 20)}</div><div><b>Участники сделки</b><p>${esc(seller?.legalName || userName(seller))} → ${esc(buyer?.legalName || userName(buyer))}</p></div></div><ul class="timeline">${stages.map((stage, index) => `<li class="${index < currentIndex ? 'done' : index === currentIndex ? 'current' : ''}"><span class="timeline-dot">${index < currentIndex ? '✓' : index + 1}</span><div><b>${esc(stage[1])}</b><span>${esc(stage[2])}</span></div></li>`).join('')}</ul><div class="admin-actions">${deal.status !== 'completed' && deal.status !== 'active' ? `<button class="btn btn-primary btn-sm" data-action="advance-deal" data-id="${esc(deal.id)}">Перейти к следующему этапу ${icon('arrow', 14)}</button>` : deal.status === 'active' && deal.type === 'rent' ? `<span class="badge badge-green">Аренда активна</span>` : ''}<button class="btn btn-outline btn-sm" data-action="download-contract" data-id="${esc(deal.id)}">${icon('download', 14)} Договор (демо)</button><a class="btn btn-outline btn-sm" href="#/chat/${esc(deal.id)}">${icon('chat', 14)} Чат сделки</a></div></div>
     <div class="card card-pad mt-2" id="order-services"><h3>Заявки партнёрам</h3><p class="small muted">Платформа организует сервисы через партнёров.</p>${requests.length ? requests.map(request => `<div class="notice notice-info mt-1"><div><b>${esc(partnerServiceLabel(request.service))}</b><br><span class="small">${esc(partnerStatusLabel(request.status))} • ${esc(getUser(request.partnerId)?.name || 'Партнёр')}</span>${request.comment ? `<p class="request-comment small mt-1">${esc(request.comment)}</p>` : ''}</div></div>`).join('') : '<p class="small muted">Заявок пока нет.</p>'}<button class="btn btn-outline btn-sm mt-2" data-action="open-partner-request" data-id="${esc(deal.id)}">${icon('plus', 14)} Запросить услугу</button></div>
-    </div><aside><div class="card sidebar-card" id="order-equipment"><h3>Оборудование</h3><a class="strong mt-1" href="#/listing/${esc(listing?.id || '')}">${esc(listing?.title || 'Объявление')}</a><p class="small muted">${esc(listing?.location || 'Рыбинск')}</p><a class="btn btn-outline btn-sm btn-block mt-2" href="#/listing/${esc(listing?.id || '')}">Открыть объявление</a></div>${deal.rental ? `<div class="card sidebar-card" id="order-finance"><h3>Финансовые показатели аренды</h3><table class="spec-table"><tr><td>Начало</td><td>${formatDate(deal.rental.start)}</td></tr><tr><td>Окончание</td><td>${formatDate(deal.rental.end)}</td></tr><tr><td>Сумма</td><td>${money(deal.rental.amount)}</td></tr><tr><td>День перевода</td><td>${deal.rental.paymentDay}-е число</td></tr><tr><td>Платёж</td><td>${deal.rental.paymentStatus === 'paid' ? 'Оплачен' : `Ожидает ${formatDate(deal.rental.nextPayment)}`}</td></tr></table>${rentalReminder(deal)}<button class="btn btn-primary btn-sm btn-block mt-2" data-action="pay-rental" data-id="${esc(deal.id)}">Отметить оплату</button></div>` : ''}${!deal.rental ? `<div class="card sidebar-card" id="order-finance"><h3>Финансовые показатели</h3><table class="spec-table"><tr><td>Тип заказа</td><td>Продажа</td></tr><tr><td>Стоимость</td><td>${money(listing?.price || 0)}</td></tr><tr><td>Залог</td><td>${listing?.deposit ? money(listing.deposit) : 'Не указан'}</td></tr></table></div>` : ''}<div class="card sidebar-card" id="order-support"><h3>Поддержка заказа</h3><p class="small muted">Текущие каналы связи: заявка партнёру и чат сделки.</p><div class="admin-actions mt-2"><button class="btn btn-outline btn-sm" data-action="open-partner-request" data-id="${esc(deal.id)}">Заявка партнёру</button><a class="btn btn-outline btn-sm" href="#/chat/${esc(deal.id)}">Чат</a></div></div><div class="notice notice-warning mt-2"><div>${icon('info', 16)} В прототипе договор скачивается в TXT. PDF и ЭДО — следующий этап.</div></div></aside>
+    </div><aside><div class="card sidebar-card" id="order-equipment"><h3>${isPurchaseListing ? 'Заявка на покупку' : 'Оборудование'}</h3><a class="strong mt-1" href="#/listing/${esc(listing?.id || '')}">${esc(listing?.title || 'Объявление')}</a><p class="small muted">${esc(listing?.location || 'Рыбинск')}</p><a class="btn btn-outline btn-sm btn-block mt-2" href="#/listing/${esc(listing?.id || '')}">Открыть объявление</a></div>${deal.rental ? `<div class="card sidebar-card" id="order-finance"><h3>Финансовые показатели аренды</h3><table class="spec-table"><tr><td>Начало</td><td>${formatDate(deal.rental.start)}</td></tr><tr><td>Окончание</td><td>${formatDate(deal.rental.end)}</td></tr><tr><td>Сумма</td><td>${money(deal.rental.amount)}</td></tr><tr><td>День перевода</td><td>${deal.rental.paymentDay}-е число</td></tr><tr><td>Платёж</td><td>${deal.rental.paymentStatus === 'paid' ? 'Оплачен' : `Ожидает ${formatDate(deal.rental.nextPayment)}`}</td></tr></table>${rentalReminder(deal)}<button class="btn btn-primary btn-sm btn-block mt-2" data-action="pay-rental" data-id="${esc(deal.id)}">Отметить оплату</button></div>` : ''}${!deal.rental ? `<div class="card sidebar-card" id="order-finance"><h3>Финансовые показатели</h3><table class="spec-table"><tr><td>Тип заказа</td><td>Продажа</td></tr><tr><td>Стоимость</td><td>${money(listing?.price || 0)}</td></tr><tr><td>Залог</td><td>${listing?.deposit ? money(listing.deposit) : 'Не указан'}</td></tr></table></div>` : ''}<div class="card sidebar-card" id="order-support"><h3>Поддержка заказа</h3><p class="small muted">Текущие каналы связи: заявка партнёру и чат сделки.</p><div class="admin-actions mt-2"><button class="btn btn-outline btn-sm" data-action="open-partner-request" data-id="${esc(deal.id)}">Заявка партнёру</button><a class="btn btn-outline btn-sm" href="#/chat/${esc(deal.id)}">Чат</a></div></div><div class="notice notice-warning mt-2"><div>${icon('info', 16)} В прототипе договор скачивается в TXT. PDF и ЭДО — следующий этап.</div></div></aside>
   </div></div></div>`;
 }
 
@@ -863,6 +889,7 @@ function render() {
   else if (route === 'jobs') content = jobsPage();
   else content = notFoundPage();
   $('#app').innerHTML = layout(content);
+  if (route === 'publish') updatePublishForm();
   paintToasts();
   const routeKey = location.hash;
   if (ui.lastRoute !== routeKey) {
@@ -881,15 +908,19 @@ function startDeal(listingId, question = false) {
   if (user.id === listing.ownerId) return toast('Это ваше объявление', 'error');
   const existing = db.deals.find(deal => deal.listingId === listingId && (deal.sellerId === user.id || deal.buyerId === user.id));
   if (existing) { navigate(`/deal/${existing.id}`); return; }
+  const isPurchase = listing.type === 'purchase';
+  const sellerId = isPurchase ? user.id : listing.ownerId;
+  const buyerId = isPurchase ? listing.ownerId : user.id;
+  const dealType = isPurchase ? 'sale' : listing.type;
   const nextPayment = addDays(3);
   const deal = {
-    id: uid('d'), listingId, sellerId: listing.ownerId, buyerId: user.id, type: listing.type, status: 'new', createdAt: today(),
+    id: uid('d'), listingId, sellerId, buyerId, type: dealType, status: 'new', createdAt: today(),
     rental: listing.type === 'rent' ? { start: addDays(1), end: addDays(365), amount: listing.price, paymentDay: Number(nextPayment.slice(-2)), paymentStatus: 'pending', nextPayment } : null,
-    messages: [{ from: 'system', text: question ? 'Запрос на консультацию по объявлению.' : 'Сделка создана после отклика на объявление.', at: new Date().toISOString() }],
+    messages: [{ from: 'system', text: question ? 'Запрос на консультацию по объявлению.' : isPurchase ? 'Продавец откликнулся на заявку на покупку.' : 'Сделка создана после отклика на объявление.', at: new Date().toISOString() }],
   };
   db.deals.push(deal);
   saveDB();
-  toast(question ? 'Вопрос отправлен в чат сделки' : 'Отклик отправлен. Сделка создана');
+  toast(question ? 'Вопрос отправлен в чат сделки' : isPurchase ? 'Предложение отправлено покупателю. Сделка создана' : 'Отклик отправлен. Сделка создана');
   navigate(`/deal/${deal.id}`);
 }
 function choosePackage(key) {
@@ -1014,7 +1045,10 @@ async function handleApiClick(action, element) {
     if (action === 'retry-api') { apiDataLoaded = false; apiLoading = false; render(); return; }
     if (action === 'respond-listing' || action === 'question-listing') {
       const result = await apiFetch('/deals', { method: 'POST', body: JSON.stringify({ listingId: element.dataset.id }) });
-      if (action === 'question-listing') await apiFetch(`/deals/${result.item.id}/messages`, { method: 'POST', body: JSON.stringify({ text: 'Здравствуйте! Хочу задать вопрос об оборудовании.' }) });
+      if (action === 'question-listing') {
+        const questionText = result.item.listing?.type === 'purchase' ? 'Здравствуйте! Хочу задать вопрос о заявке на покупку.' : 'Здравствуйте! Хочу задать вопрос об оборудовании.';
+        await apiFetch(`/deals/${result.item.id}/messages`, { method: 'POST', body: JSON.stringify({ text: questionText }) });
+      }
       apiDataLoaded = false;
       toast(action === 'question-listing' ? 'Вопрос отправлен через API' : 'Отклик создан через API');
       navigate(`/deal/${result.item.id}`);
@@ -1122,9 +1156,10 @@ document.addEventListener('click', event => {
     if (!window.confirm('Сбросить все демо-данные и вернуть исходный набор?')) return;
     if (apiEnabled) { apiToken = ''; storageRemove(API_TOKEN_KEY); apiDataLoaded = false; } storageRemove(DB_KEY); storageRemove(SESSION_KEY); db = defaultDB(); session = null; ui.filters = defaultFilters(); saveDB(); navigate('/home'); render(); toast('Демо-данные сброшены');
   }
-  else if (action === 'catalog-section') { const section = ['equipment', 'materials', 'specialists'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; ui.filters = { ...defaultFilters(), section }; navigate(`/catalog/${section}`); }
-  else if (action === 'category-filter') { ui.filters = { ...defaultFilters(), section: 'equipment', category: element.dataset.category }; navigate('/catalog/equipment'); }
-  else if (action === 'reset-filters') { const section = element.dataset.section || ui.filters.section || 'equipment'; ui.filters = { ...defaultFilters(), section }; navigate(`/catalog/${section}`); render(); }
+  else if (action === 'catalog-section') { const section = ['equipment', 'materials', 'specialists'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; ui.filters = { ...defaultFilters(), section }; navigate(section === 'specialists' ? `/catalog/${section}` : `/catalog/${section}/sale`); }
+  else if (action === 'catalog-deal-type') { const section = ['equipment', 'materials'].includes(element.dataset.section) ? element.dataset.section : 'equipment'; const type = ['purchase', 'sale', 'rent'].includes(element.dataset.type) ? element.dataset.type : 'sale'; ui.filters = { ...ui.filters, section, type }; navigate(`/catalog/${section}/${type}`); }
+  else if (action === 'category-filter') { ui.filters = { ...defaultFilters(), section: 'equipment', category: element.dataset.category }; navigate('/catalog/equipment/sale'); }
+  else if (action === 'reset-filters') { const section = element.dataset.section || ui.filters.section || 'equipment'; const type = element.dataset.type || ui.filters.type || 'sale'; ui.filters = { ...defaultFilters(), section, type }; navigate(`/catalog/${section}/${type}`); render(); }
   else if (action === 'respond-listing') startDeal(element.dataset.id, false);
   else if (action === 'question-listing') startDeal(element.dataset.id, true);
   else if (action === 'choose-package') choosePackage(element.dataset.package);
@@ -1161,7 +1196,7 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('change', event => {
-  if (event.target.closest('#publish-category')) updatePublishForm();
+  if (event.target.closest('#publish-category, #publish-type')) updatePublishForm();
   const element = event.target.closest('[data-change]');
   if (!element) return;
   if (element.dataset.change === 'catalog-sort') { ui.filters.sort = element.value; render(); }
@@ -1183,14 +1218,15 @@ document.addEventListener('submit', event => {
   const data = new FormData(form);
   if (apiEnabled && ['api-login', 'api-register', 'publish-listing', 'send-message', 'partner-request', 'save-tariffs'].includes(type)) { handleApiSubmit(type, form, data); return; }
   if (type === 'home-search') {
-    ui.filters = defaultFilters();
     const section = String(data.get('section') || 'equipment') === 'materials' ? 'materials' : 'equipment';
-    ui.filters = { ...defaultFilters(), section, q: String(data.get('q') || ''), type: String(data.get('type') || 'all') };
-    navigate(`/catalog/${section}`);
+    const dealType = ['purchase', 'sale', 'rent'].includes(String(data.get('type'))) ? String(data.get('type')) : 'sale';
+    ui.filters = { ...defaultFilters(), section, q: String(data.get('q') || ''), type: dealType };
+    navigate(`/catalog/${section}/${dealType}`);
   } else if (type === 'catalog-filters') {
     const section = ['equipment', 'materials'].includes(String(data.get('section'))) ? String(data.get('section')) : 'equipment';
-    ui.filters = { section, q: String(data.get('q') || ''), type: String(data.get('type') || 'all'), category: section === 'materials' ? 'Материалы' : String(data.get('category') || ''), condition: String(data.get('condition') || ''), location: String(data.get('location') || ''), minPrice: String(data.get('minPrice') || ''), maxPrice: String(data.get('maxPrice') || ''), sort: String(data.get('sort') || 'date') };
-    navigate(`/catalog/${section}`);
+    const dealType = ['purchase', 'sale', 'rent'].includes(String(data.get('type'))) ? String(data.get('type')) : 'sale';
+    ui.filters = { section, q: String(data.get('q') || ''), type: dealType, category: section === 'materials' ? 'Материалы' : String(data.get('category') || ''), condition: String(data.get('condition') || ''), location: String(data.get('location') || ''), minPrice: String(data.get('minPrice') || ''), maxPrice: String(data.get('maxPrice') || ''), sort: String(data.get('sort') || 'date') };
+    navigate(`/catalog/${section}/${dealType}`);
     render();
   } else if (type === 'demo-login') {
     // Reserved for a future email/password form.

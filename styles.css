@@ -485,6 +485,11 @@ img, svg { display: block; }
 .catalog-sections a { padding: 9px 16px; border-radius: 8px; color: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .catalog-sections a:hover { color: var(--blue); background: var(--blue-soft); }
 .catalog-sections a.active { color: #fff; background: var(--blue); }
+.catalog-deal-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: -10px 0 24px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+.catalog-deal-tabs a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.catalog-deal-tabs a:hover { border-color: var(--blue); color: var(--blue); }
+.catalog-deal-tabs a.active { border-color: var(--navy); color: #fff; background: var(--navy); }
+.art-purchase { background: linear-gradient(135deg, #f3e8ff, #f7f9fc); }
 .header-add-listing { white-space: nowrap; }
 .admin-panel-link { color: var(--orange) !important; }
 .mobile-auth-link, .mobile-logout-link { display: none; }
